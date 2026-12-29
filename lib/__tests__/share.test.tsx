@@ -404,7 +404,7 @@ it('Total 경기분석은 연도별로 표시하고 풍선팁용 대회 정보�
   expect(screen.queryByRole('button', { name: /대회 정보/ })).toBeNull()
 })
 
-it('화면 저장은 공유 링크 없이 스크롤한 위치의 보이는 영역만 PNG로 내보낸다', async () => {
+it('화면 저장은 공유 링크 없이 상세 내역을 접고 전체 페이지를 PNG 한 장으로 내보낸다', async () => {
   const capture = vi.fn().mockResolvedValue({
     toBlob: (done: BlobCallback) => done(new Blob([], { type: 'image/png' })),
   })
@@ -418,10 +418,63 @@ it('화면 저장은 공유 링크 없이 스크롤한 위치의 보이는 영�
     fireEvent.click(screen.getByRole('button', { name: '저장' }))
     await waitFor(() => expect(click).toHaveBeenCalledOnce())
     expect(capture).toHaveBeenCalledWith(document.body, expect.objectContaining({
-      x: 0, y: 430, width: 390, height: 800,
+      scrollX: 0, scrollY: 0,
     }))
-    expect(click.mock.contexts[0]).toHaveProperty('download', 'MintonLog_2026년_여복_수상_대회기록.png')
+    const options = capture.mock.calls[0][1]
+    expect(options.height).toBeUndefined()
+    expect(options.y).toBeUndefined()
+    const copy = document.implementation.createHTMLDocument()
+    copy.body.innerHTML = '<details open><summary>요약</summary><p>상세</p></details><div role="tooltip">정보</div>'
+    options.onclone(copy)
+    expect(copy.body.textContent).toBe('요약')
+    expect(copy.querySelector('details')?.open).toBe(false)
+    expect(click.mock.contexts[0]).toHaveProperty('download', expect.stringMatching(/^\d{8}_\d{6}_\d{3}\.png$/))
     expect(db.insert).not.toHaveBeenCalled()
+  } finally {
+    click.mockRestore()
+    vi.doUnmock('html2canvas-pro')
+  }
+})
+
+it.each([
+  ['iPhone', true, 'success'],
+  ['Android', true, 'AbortError'],
+  ['Macintosh', true, 'NotAllowedError'],
+  ['Android', false, 'download'],
+  ['Windows', true, 'download'],
+] as const)('%s 이미지 저장 시 %s 지원 여부 및 %s 처리', async (userAgent, supported, result) => {
+  const capture = vi.fn().mockResolvedValue({
+    toBlob: (done: BlobCallback) => done(new Blob(['png'], { type: 'image/png' })),
+  })
+  vi.doMock('html2canvas-pro', () => ({ default: capture }))
+  const share = vi.fn().mockResolvedValue(undefined)
+  if (result.endsWith('Error')) share.mockRejectedValueOnce(new DOMException('', result))
+  vi.stubGlobal('navigator', { userAgent, maxTouchPoints: 5, share, canShare: () => supported })
+  vi.stubGlobal('URL', class extends URL { static createObjectURL() { return 'blob:test' } })
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  try {
+    render(<HistoryView items={items} params={{}} />)
+    const button = screen.getByRole('button', { name: '저장' })
+    fireEvent.click(button)
+    await waitFor(() => expect(button).toBeEnabled())
+    if (result === 'download') {
+      expect(click).toHaveBeenCalledOnce()
+      expect(share).not.toHaveBeenCalled()
+      return
+    }
+    expect(share).toHaveBeenCalledOnce()
+    const file = share.mock.calls[0][0].files[0]
+    expect(file).toBeInstanceOf(File)
+    expect(file.type).toBe('image/png')
+    if (result === 'NotAllowedError') {
+      fireEvent.click(screen.getByText('이미지 공유'))
+      expect(share).toHaveBeenCalledTimes(2)
+      expect(share.mock.calls[1][0].files[0]).toBe(file)
+      expect(capture).toHaveBeenCalledOnce()
+    }
+    expect(screen.queryByText('파일 저장')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(click).not.toHaveBeenCalled()
   } finally {
     click.mockRestore()
     vi.doUnmock('html2canvas-pro')

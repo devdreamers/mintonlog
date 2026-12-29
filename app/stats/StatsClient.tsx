@@ -192,7 +192,7 @@ export default function StatsClient({
             <h1 className="break-keep text-sm font-semibold text-strong">{label} {tab}</h1>
             <div className="flex items-start">
               <ShareButton key={query} query={query} />
-              <SaveScreenButton title={tab} filters={filters} />
+              <SaveScreenButton key={'save-' + query} />
             </div>
           </div>
         )}

@@ -58,7 +58,7 @@ export default function HistoryView({ items, params, shared }: Props) {
               분석
             </Link>
             <ShareButton key={query} query={query} />
-            <SaveScreenButton title="대회기록" filters={filters} />
+            <SaveScreenButton key={'save-' + query} />
           </div>
         )}
       </div>
