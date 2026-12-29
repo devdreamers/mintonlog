@@ -1,12 +1,9 @@
 import { displayName } from '@/lib/displayName'
-import { createClient } from '@/lib/supabase/server'
+import { currentUser } from '@/lib/currentUser'
 import NavBarClient from './NavBarClient'
 
 export default async function NavBar() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await currentUser()
 
   return <NavBarClient accountId={user?.id} name={user ? displayName(user) : null} />
 }

@@ -17,7 +17,7 @@ export interface Opponent {
   games: Encounter[]
 }
 
-export function opponents(tournaments: Tournament[], matches: Match[]): Opponent[] {
+export function opponents(tournaments: Pick<Tournament, 'id' | 'date' | 'name'>[], matches: Omit<Match, 'created_at'>[]): Opponent[] {
   const byId = new Map(tournaments.map(t => [t.id, t]))
   const groups = new Map<string, { name: string; team: boolean; games: Encounter[] }>()
   for (const m of matches) {

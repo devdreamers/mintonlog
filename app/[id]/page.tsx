@@ -1,3 +1,5 @@
+import { cache } from 'react'
+import { currentUser } from '@/lib/currentUser'
 import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import TournamentSection from './TournamentSection'
@@ -10,14 +12,14 @@ interface Props {
   params: Promise<{ id: string }>
 }
 
+const tournamentById = cache(async (id: string) => {
+  const supabase = await createClient()
+  return supabase.from('tournaments').select('*').eq('id', id).single()
+})
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params
-  const supabase = await createClient()
-  const { data } = await supabase
-    .from('tournaments')
-    .select('name')
-    .eq('id', id)
-    .single()
+  const { data } = await tournamentById(id)
   return { title: data?.name ? `${data.name} — Minton Log` : 'Minton Log' }
 }
 
@@ -25,21 +27,21 @@ export default async function TournamentDetailPage({ params }: Props) {
   const { id } = await params
   const supabase = await createClient()
 
-  const [tournamentRes, matchesRes, userRes] = await Promise.all([
-    supabase.from('tournaments').select('*').eq('id', id).single(),
+  const [tournamentRes, matchesRes, user] = await Promise.all([
+    tournamentById(id),
     supabase
       .from('matches')
       .select('*')
       .eq('tournament_id', id)
       .order('created_at', { ascending: true }),
-    supabase.auth.getUser(),
+    currentUser(),
   ])
 
   if (tournamentRes.error || !tournamentRes.data) notFound()
 
   const tournament = tournamentRes.data as Tournament
   const matches = (matchesRes.data ?? []) as Match[]
-  const isLoggedIn = !!userRes.data.user
+  const isLoggedIn = !!user
 
   return (
     <main className="mx-auto max-w-lg px-5 pb-24 pt-4">

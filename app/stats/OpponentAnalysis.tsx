@@ -20,7 +20,7 @@ function Records({ rows, ranked = false }: { rows: Opponent[]; ranked?: boolean 
             <span aria-hidden className="text-muted group-open:rotate-180">⌄</span>
           </summary>
           {o.games.map(g => (
-            <Link href={'/' + g.tournamentId} key={g.id}
+            <Link prefetch={false} href={'/' + g.tournamentId} key={g.id}
               className="block break-words border-t border-line p-3 text-xs text-secondary hover:bg-accent-panel">
               <p>{g.date} · {g.tournament}</p>
               <p className="mt-1">{g.round} · <b className={g.result === 'win' ? 'text-accent-strong' : 'text-error'}>
