@@ -19,7 +19,7 @@ export default function PersonalStats({ tournaments, matches }: {
   const { selected, filters, label } = selectTournaments(tournaments, Object.fromEntries(params))
   const ids = new Set(selected.map(t => t.id))
   const games = matches.filter(m => ids.has(m.tournament_id))
-  const { tStats, analysis } = matchAnalysis(selected, games, { yearly: !filters.year })
+  const { tStats, analysis } = matchAnalysis(selected, games, { yearly: !filters.year, fullTrend: true })
 
   return (
     <StatsClient {...analysis} localFilters filters={filters} label={label}
