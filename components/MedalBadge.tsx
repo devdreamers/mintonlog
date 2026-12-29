@@ -13,8 +13,11 @@ function getStyle(placement: string): { bg: string; content: string } {
   if (placement === '3위' || placement === '공동3위') {
     return { bg: 'bg-bronze-panel', content: '🥉' }
   }
-  if (placement === '예선탈락' || placement === '예탈' || placement === '미입상') {
+  if (placement === '예선탈락' || placement === '예탈') {
     return { bg: 'bg-success-panel', content: '🌱' }
+  }
+  if (placement === '본선탈락' || placement === '본탈' || placement === '미입상') {
+    return { bg: 'bg-success-panel', content: '🌿' }
   }
   return { bg: 'bg-accent-badge', content: placement }
 }
