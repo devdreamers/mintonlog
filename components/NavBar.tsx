@@ -1,3 +1,4 @@
+import { displayName } from '@/lib/displayName'
 import { createClient } from '@/lib/supabase/server'
 import NavBarClient from './NavBarClient'
 
@@ -7,5 +8,5 @@ export default async function NavBar() {
     data: { user },
   } = await supabase.auth.getUser()
 
-  return <NavBarClient isLoggedIn={!!user} />
+  return <NavBarClient name={user ? displayName(user) : null} />
 }

@@ -1,3 +1,4 @@
+import { displayName } from '@/lib/displayName'
 import { notFound } from 'next/navigation'
 import { createServiceClient } from '@/lib/supabase/server'
 import HistoryView from '@/components/HistoryView'
@@ -47,6 +48,7 @@ export default async function SharedPage({
   // Never silently drop a saved restriction, even if the filter options change.
   if (locked && filterQuery(filters).toString() !== settings.filters) notFound()
 
+  const owner = supabase.auth.admin.getUserById(settings.user_id)
   const matches: SharedMatch[] = []
   for (let i = 0; i < visible.length; i += 100) {
     const ids = visible.slice(i, i + 100).map(t => t.id)
@@ -62,8 +64,12 @@ export default async function SharedPage({
     }
   }
 
+  const { data: { user } } = await owner
   return (
     <main>
+      <h1 className="bg-header px-5 pt-4 text-xl font-bold text-white [overflow-wrap:anywhere]">
+        {user ? displayName(user) + '님의 대회 기록' : '대회 기록'}
+      </h1>
       <HistoryView items={items} params={selection} shared={{ path: '/s/' + token, locked, matches }} />
     </main>
   )

@@ -1,18 +1,26 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { displayName } from '@/lib/displayName'
+import NavBarClient from '@/components/NavBarClient'
 import SharedPage from '@/app/s/[token]/page'
 import HistoryView from '@/components/HistoryView'
 import type { HistoryItem } from '@/lib/history'
 
+const pathname = vi.fn()
+const refresh = vi.fn()
+const updateUser = vi.fn()
+const getUserById = vi.fn()
 const push = vi.fn()
 const from = vi.fn()
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push }),
+  usePathname: () => pathname(),
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push, refresh }),
   notFound: () => { throw new Error('not found') },
 }))
-vi.mock('@/lib/supabase/server', () => ({ createServiceClient: () => ({ from }) }))
+vi.mock('@/lib/supabase/server', () => ({ createServiceClient: () => ({ from, auth: { admin: { getUserById } } }) }))
 vi.mock('@/lib/supabase/client', () => ({
-  createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: 'owner' } } }) }, from }),
+  createClient: () => ({ auth: { updateUser, getUser: async () => ({ data: { user: { id: 'owner' } } }) }, from }),
 }))
 afterEach(() => {
   cleanup()
@@ -34,6 +42,7 @@ const params = { year: '2026', event: '여복', scope: '전국', award: '1' }
 const query = new URLSearchParams(params).toString()
 
 function mockDatabase(filters: string) {
+  getUserById.mockResolvedValue({ data: { user: { id: 'owner', user_metadata: { mintonlog_nickname: '민턴왕' } } } })
   const db = {
     select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(),
@@ -67,6 +76,8 @@ it('공유 조건을 소유자별로 저장하고 주소에는 토큰만 넣는�
 it('고정 링크는 주소의 조건을 무시하고 허용된 경기만 펼쳐 보여준다', async () => {
   const db = mockDatabase(query)
   render(await openLink({ scope: '지역', award: '0' }))
+  expect(getUserById).toHaveBeenCalledWith('owner')
+  expect(screen.getByRole('heading', { name: '민턴왕님의 대회 기록' })).toBeInTheDocument()
   expect(db.eq).toHaveBeenCalledWith('user_id', 'owner')
   expect(db.in).toHaveBeenCalledWith('tournament_id', ['one'])
   expect(screen.getByText('수상 이력 1건')).toBeInTheDocument()
@@ -106,4 +117,44 @@ it('기존 토큰과 잘못 저장된 필터는 거부한다', async () => {
   expect(db.maybeSingle).not.toHaveBeenCalled()
   await expect(openLink()).rejects.toThrow('not found')
   expect(db.in).not.toHaveBeenCalled()
+})
+
+it.each([true, false])('공유 화면에서 분석 링크를 숨긴다 (로그인 여부 %s)', (isLoggedIn) => {
+  pathname.mockReturnValue('/s/' + token)
+  const { rerender } = render(<NavBarClient name={isLoggedIn ? '방문자' : null} />)
+  expect(screen.queryByRole('link', { name: '분석' })).toBeNull()
+  pathname.mockReturnValue('/')
+  rerender(<NavBarClient name={isLoggedIn ? '방문자' : null} />)
+  expect(screen.getByRole('link', { name: '분석' })).toHaveAttribute('href', '/stats')
+})
+
+it('계정 실명 대신 계정마다 고정된 기본 닉네임을 공유한다', async () => {
+  mockDatabase('')
+  const user = { id: 'owner', user_metadata: { full_name: '실명', name: '실명' } }
+  getUserById.mockResolvedValueOnce({ data: { user } })
+  render(await openLink())
+  const name = displayName({ id: user.id })
+  expect(name).toMatch(/^.+ .+ [0-9]{2}$/)
+  expect(screen.getByRole('heading')).toHaveTextContent(name + '님의 대회 기록')
+  expect(screen.queryByText(/실명/)).toBeNull()
+})
+
+it('상단의 본인 이름을 눌러 닉네임을 수정한다', async () => {
+  pathname.mockReturnValue('/')
+  updateUser.mockResolvedValueOnce({ error: null })
+  render(<NavBarClient name="날쌘 수달 27" />)
+  const dialog = document.querySelector('dialog')!
+  dialog.showModal = () => dialog.setAttribute('open', '')
+  dialog.close = () => dialog.removeAttribute('open')
+  fireEvent.click(screen.getByRole('button', { name: /날쌘 수달 27님/ }))
+  const input = screen.getByRole('textbox', { name: '닉네임' })
+  expect(input).toHaveValue('날쌘 수달 27')
+  fireEvent.change(input, { target: { value: '   ' } })
+  fireEvent.click(screen.getByText('저장'))
+  expect(updateUser).not.toHaveBeenCalled()
+  fireEvent.change(input, { target: { value: ' 민턴왕 ' } })
+  fireEvent.click(screen.getByText('저장'))
+  await waitFor(() => expect(refresh).toHaveBeenCalled())
+  expect(updateUser).toHaveBeenCalledWith({ data: { mintonlog_nickname: '민턴왕' } })
+  expect(dialog.open).toBe(false)
 })
