@@ -10,6 +10,7 @@ export interface HistoryParams {
 
 // Separate immutable token keys for analysis and history, even for Total.
 export const analysisPrefix = 'stats:'
+export const partnerAnalysisPrefix = 'stats-partners:'
 
 export const scopeOptions = ['전국', '지역', '미지정']
 

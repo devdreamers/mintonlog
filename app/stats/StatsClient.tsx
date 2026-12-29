@@ -2,11 +2,12 @@
 
 import { useState } from 'react'
 import ShareButton from '@/components/ShareButton'
-import { analysisPrefix, filterQuery } from '@/lib/history'
+import { partnerAnalysisPrefix, filterQuery } from '@/lib/history'
 import FilterChips from '@/components/FilterChips'
 import type { Opponent } from '@/lib/opponents'
 import OpponentAnalysis from './OpponentAnalysis'
-import SeasonAnalysis, { type SeasonEntry } from './SeasonAnalysis'
+import { luckyPartners, type PartnerStats } from '@/lib/partners'
+import SeasonAnalysis, { TournamentRow, type SeasonEntry } from './SeasonAnalysis'
 
 // ── Types ──────────────────────────────────────────────────────────────────
 interface Summary {
@@ -20,13 +21,13 @@ interface Summary {
 }
 
 interface Props {
-  shared?: { title: string; path: string; locked: boolean }
+  shared?: { title: string; path: string; locked: boolean; topPartners: ReturnType<typeof luckyPartners> }
   summary: Summary
   chartData: { label: string; value: number }[]
   avgScoreDiff: number | null
   eventBreakdown: { event: string; count: number }[]
   venueStats: { venue: string; wins: number; losses: number; total: number; winRate: number }[]
-  partnerStats: { partner: string; tournaments: number; wins: number; losses: number; winRate: number | null }[]
+  partnerStats: PartnerStats
   filters: { years: string[]; year: string; event: string; scope: string }
   label: string
   opponentStats: Opponent[]
@@ -148,8 +149,9 @@ export default function StatsClient({
 }: Props) {
   const [activeTab, setTab] = useState<Tab>('경기분석')
   const tab = shared ? '경기분석' : activeTab
-  const query = analysisPrefix + filterQuery(filters).toString()
+  const query = partnerAnalysisPrefix + filterQuery(filters).toString()
 
+  const topPartners = shared ? shared.topPartners : luckyPartners(partnerStats)
   const donutData = eventBreakdown.map((e) => ({
     label: e.event,
     count: e.count,
@@ -280,6 +282,25 @@ export default function StatsClient({
                 </div>
               </div>
             )}
+
+            {(shared ? topPartners.length : partnerStats.length) > 0 && (
+              <section className="rounded-2xl bg-surface p-4 shadow-sm">
+                <h2 className="mb-3 font-semibold text-strong">🤝 행운의 파트너</h2>
+                {!topPartners.length && <p className="text-sm text-muted">함께 입상한 파트너가 아직 없어요.</p>}
+                <ol className="space-y-2">
+                  {topPartners.map((p, i) => (
+                    <li key={p.partner} className="flex items-center gap-2 rounded-xl bg-inset px-3 py-2.5">
+                      <span>{['🥇', '🥈', '🥉'][i]}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-sm font-semibold text-strong">{p.partner}</p>
+                        <p className="text-xs text-muted">{p.total}회 출전 · {p.count}회 입상</p>
+                      </div>
+                      <span className="shrink-0 text-sm font-bold text-accent">입상률 {p.podiumRate}%</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
           </>
         )}
 
@@ -294,19 +315,27 @@ export default function StatsClient({
               <p className="py-6 text-center text-sm text-caption">파트너 정보가 없어요</p>
             ) : (
               <div className="flex flex-col gap-2">
-                {partnerStats.map((p, i) => (
-                  <div key={p.partner} className="rounded-xl bg-inset px-3 py-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-caption">{i + 1}위</span>
-                        <p className="text-sm font-semibold text-strong">{p.partner}</p>
+                {partnerStats.map(p => (
+                  <details key={p.partner} className="group rounded-xl bg-inset">
+                    <summary className="cursor-pointer list-none p-3 [&::-webkit-details-marker]:hidden">
+                      <div className="flex items-center justify-between gap-2 text-sm font-semibold text-strong">
+                        <span className="min-w-0 break-words">{p.partner}</span>
+                        <span className="shrink-0 text-xs text-muted">
+                          승률 <WinRateBadge rate={p.winRate} />
+                          <span aria-hidden className="ml-2 inline-block group-open:rotate-180">⌄</span>
+                        </span>
                       </div>
-                      <WinRateBadge rate={p.winRate} />
-                    </div>
-                    <p className="mt-1 text-xs text-caption">
-                      대회 {p.tournaments}회 · {p.wins}승 {p.losses}패
+                      <p className="mt-1 break-keep text-xs text-muted">
+                        {p.rows.length}회 출전 · {p.wins}승 {p.losses}패 · 입상률 {p.podiumRate}%
+                      </p>
+                    </summary>
+                    <p className="flex gap-4 px-3 pb-3 text-sm text-body">
+                      <span>🥇 {p.medals.gold}회</span>
+                      <span>🥈 {p.medals.silver}회</span>
+                      <span>🥉 {p.medals.bronze}회</span>
                     </p>
-                  </div>
+                    {p.rows.map(t => <TournamentRow key={t.id} t={t} />)}
+                  </details>
                 ))}
               </div>
             )}

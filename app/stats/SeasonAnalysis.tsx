@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { Tournament } from '@/types'
 
 export type SeasonEntry = Pick<Tournament, 'id' | 'name' | 'date' | 'event' | 'scope' | 'placement'> & {
+  category?: string
   wins: number
   losses: number
 }
@@ -36,15 +37,21 @@ export default function SeasonAnalysis({ entries }: { entries: SeasonEntry[] }) 
               </div>}
             </summary>
             {rows.map(t => (
-              <Link key={t.id} href={'/' + t.id} className="block break-words border-t border-line p-3 hover:bg-accent-panel">
-                <p className="text-xs text-muted">{t.date} · {t.event} · {t.scope ?? '미지정'}</p>
-                <p className="my-1 text-sm font-semibold text-strong">{t.name}</p>
-                <p className="text-xs text-accent-strong">{t.placement || '성적 미입력'} · {t.wins + t.losses ? t.wins + '승 ' + t.losses + '패' : '경기 미기록'}</p>
-              </Link>
+              <TournamentRow key={t.id} t={t} />
             ))}
           </details>
         )
       })}
     </section>
+  )
+}
+
+export function TournamentRow({ t }: { t: SeasonEntry }) {
+  return (
+    <Link href={'/' + t.id} className="block break-words border-t border-line p-3 hover:bg-accent-panel">
+      <p className="text-xs text-muted">{t.date} · {t.event} · {t.scope ?? '미지정'}{t.category && ' · ' + t.category}</p>
+      <p className="my-1 text-sm font-semibold text-strong">{t.name}</p>
+      <p className="text-xs text-accent-strong">{t.placement || '성적 미입력'} · {t.wins + t.losses ? t.wins + '승 ' + t.losses + '패' : '경기 미기록'}</p>
+    </Link>
   )
 }

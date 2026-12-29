@@ -1,3 +1,4 @@
+import { luckyPartners, partners } from '@/lib/partners'
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { displayName } from '@/lib/displayName'
@@ -44,7 +45,7 @@ const token = '12345678-1234-4321-8123-123456789abc'
 const params = { year: '2026', event: '여복', scope: '전국', award: '1' }
 const query = new URLSearchParams(params).toString()
 
-function mockDatabase(filters: string) {
+function mockDatabase(filters: string, tournaments: HistoryItem[] = items) {
   getUserById.mockResolvedValue({ data: { user: { id: 'owner', user_metadata: { mintonlog_nickname: '민턴왕' } } } })
   const db = {
     select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
@@ -52,7 +53,7 @@ function mockDatabase(filters: string) {
     upsert: vi.fn().mockResolvedValue({ error: null }),
     single: vi.fn().mockResolvedValue({ data: { token } }),
     maybeSingle: vi.fn().mockResolvedValue({ data: { user_id: 'owner', filters } }),
-    range: vi.fn().mockResolvedValueOnce({ data: items }).mockReturnValueOnce({ overrideTypes: async () => ({ data: [{
+    range: vi.fn().mockResolvedValueOnce({ data: tournaments }).mockReturnValueOnce({ overrideTypes: async () => ({ data: [{
       id: 'match', tournament_id: 'one', result: 'win', round: '예선', opponent1: '김민',
       scores: [{ us: 21, them: 19 }, { us: 21, them: 17 }],
     }] }) }),
@@ -181,7 +182,7 @@ it('경기분석 탭에서만 별도의 분석 링크를 만든다', async () =>
   fireEvent.click(screen.getByText('공유'))
   await waitFor(() => expect(writeText).toHaveBeenCalledOnce())
   expect(db.upsert).toHaveBeenCalledWith({
-    user_id: 'owner', filters: 'stats:' + query.replace('&award=1', ''),
+    user_id: 'owner', filters: 'stats-partners:' + query.replace('&award=1', ''),
   }, expect.anything())
   for (const tab of ['시즌분석', '파트너분석', '상대분석']) {
     fireEvent.click(screen.getByText(tab))
@@ -206,7 +207,7 @@ it('고정 분석 공유는 주소 변경을 무시하고 집계만 전달한다
 it('Total 분석 공유에서만 분석 필터를 조정한다', async () => {
   mockDatabase('stats:')
   render(await openLink({ year: '2026' }))
-  expect(screen.queryByText(/공유|파트너분석|상대분석|시즌분석|수상/)).toBeNull()
+  expect(screen.queryByText(/공유|파트너분석|행운의 파트너|상대분석|시즌분석|수상/)).toBeNull()
   fireEvent.click(screen.getByText('Total'))
   expect(push).toHaveBeenLastCalledWith('/s/' + token, { scroll: false })
 })
@@ -214,4 +215,56 @@ it('Total 분석 공유에서만 분석 필터를 조정한다', async () => {
 it('지원하지 않는 분석 조건을 전체 공유로 열지 않는다', async () => {
   mockDatabase('stats:award=1')
   await expect(openLink()).rejects.toThrow('not found')
+})
+
+it('행운의 파트너는 입상률과 입상 횟수 순으로 세 명만 표시하고 전적은 최신순으로 펼친다', () => {
+  const records = [
+    { ...entry, partner: '가', placement: '우승' },
+    { ...entry, partner: '나', id: 'n1' },
+    { ...entry, partner: ' 나 ', id: 'n2', name: '최근 대회', date: '2026-05-01', placement: '준우승' },
+    { ...entry, partner: '다', id: 'd1' },
+    { ...entry, partner: '다', id: 'd2', placement: '8강' },
+    { ...entry, partner: '라', id: 'r1', placement: '8강' },
+    { ...entry, partner: '마', id: 'm1', scope: '지역' as const },
+    { ...entry, partner: '바', id: 'b1', placement: '3위' },
+  ]
+  const { selected, filters, label } = selectTournaments(records, params)
+  const { analysis, tStats } = matchAnalysis(selected, [{ tournament_id: 'n2', result: 'win', scores: [] }])
+  const stats = partners(tStats)
+  expect(luckyPartners(stats).map(p => p.partner)).toEqual(['나', '가', '바'])
+  expect(stats.find(p => p.partner === '다')?.podiumRate).toBe(50)
+  expect(luckyPartners(stats.filter(p => p.partner === '라'))).toEqual([])
+  render(<StatsClient {...analysis} label={label} filters={filters}
+    partnerStats={stats} opponentStats={[]} seasonStats={tStats} />)
+  expect(screen.getByText(/행운의 파트너/)).toBeInTheDocument()
+  expect(screen.getAllByRole('listitem')).toHaveLength(3)
+  fireEvent.click(screen.getByText('파트너분석'))
+  expect(screen.queryByText('마')).toBeNull()
+  const name = screen.getByText('나')
+  fireEvent.click(name)
+  const details = name.closest('details')!
+  expect(details).toHaveAttribute('open')
+  expect(details).toHaveTextContent('2회 출전 · 1승 0패 · 입상률 100%')
+  expect(details).toHaveTextContent('🥈 1회')
+  expect(details).toHaveTextContent('🥉 1회')
+  expect(Array.from(details.querySelectorAll('a'), a => a.pathname)).toEqual(['/n2', '/n1'])
+  expect(details).toHaveTextContent('준우승 · 1승 0패')
+})
+
+it('분석 공유는 조건에 맞는 상위 세 명의 이름과 집계만 새 링크로 전달한다', async () => {
+  const records = ['가영', '나영', '다영', '라영', '마영'].map((partner, i) => ({
+    ...entry, id: String(i), partner, date: '2026-01-0' + (i + 1),
+    scope: i === 4 ? '지역' as const : '전국' as const,
+  }))
+  mockDatabase('stats-partners:scope=' + encodeURIComponent('전국'), records)
+  const page = await openLink({ scope: '지역' })
+  expect(JSON.stringify(page.props)).not.toMatch(/가영|마영|서울 대회|김민|"rows"/)
+  render(page)
+  expect(screen.getByText(/행운의 파트너/)).toBeInTheDocument()
+  expect(screen.getAllByRole('listitem').map(row => row.textContent?.slice(2, 4))).toEqual(['라영', '다영', '나영'])
+  expect(screen.queryByRole('link')).toBeNull()
+  expect(screen.queryByRole('button')).toBeNull()
+  mockDatabase('stats:', records)
+  const oldPage = await openLink({ partners: '1' })
+  expect(JSON.stringify(oldPage.props)).not.toMatch(/가영|나영|다영|라영|마영/)
 })

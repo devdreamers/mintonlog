@@ -5,7 +5,8 @@ import HistoryView from '@/components/HistoryView'
 import type { SharedMatch } from '@/components/SharedTournament'
 import StatsClient from '@/app/stats/StatsClient'
 import { matchAnalysis, type Score } from '@/lib/matchAnalysis'
-import { analysisPrefix, selectTournaments, filterQuery, history, type HistoryItem, type HistoryParams } from '@/lib/history'
+import { luckyPartners, partners } from '@/lib/partners'
+import { analysisPrefix, partnerAnalysisPrefix, selectTournaments, filterQuery, history, type HistoryItem, type HistoryParams } from '@/lib/history'
 
 export const metadata = { robots: { index: false, follow: false } }
 
@@ -27,8 +28,11 @@ export default async function SharedPage({
   if (lookupError) throw lookupError
   if (!settings?.user_id || typeof settings.filters !== 'string') notFound()
 
-  const isAnalysis = settings.filters.startsWith(analysisPrefix)
-  const saved = isAnalysis ? settings.filters.slice(analysisPrefix.length) : settings.filters
+  // Only new analysis tokens authorize sharing partner names.
+  const includePartners = settings.filters.startsWith(partnerAnalysisPrefix)
+  const prefix = includePartners ? partnerAnalysisPrefix : analysisPrefix
+  const isAnalysis = settings.filters.startsWith(prefix)
+  const saved = isAnalysis ? settings.filters.slice(prefix.length) : settings.filters
   const locked = saved !== ''
   const selection: HistoryParams = locked
     ? Object.fromEntries(new URLSearchParams(saved))
@@ -38,9 +42,11 @@ export default async function SharedPage({
   const pageSize = 1000
   while (true) {
     const table = supabase.from('tournaments')
-    const query = isAnalysis
-      ? table.select('id, name, date, event, scope, category, placement, venue')
-      : table.select('id, name, date, event, scope, category, placement')
+    const query = includePartners
+      ? table.select('id, name, date, event, scope, category, placement, venue, partner')
+      : isAnalysis
+        ? table.select('id, name, date, event, scope, category, placement, venue')
+        : table.select('id, name, date, event, scope, category, placement')
     const { data, error } = await query
       .eq('user_id', settings.user_id)
       .order('date', { ascending: isAnalysis })
@@ -77,11 +83,12 @@ export default async function SharedPage({
       loadMatches<Score>(selected, 'tournament_id, result, scores'),
       supabase.auth.admin.getUserById(settings.user_id),
     ])
-    const { analysis } = matchAnalysis(selected, scores)
+    const { analysis, tStats } = matchAnalysis(selected, scores)
+    const topPartners = includePartners ? luckyPartners(partners(tStats)) : []
     const title = user ? displayName(user) + '님의 경기분석' : '경기분석'
     return (
       <StatsClient {...analysis} label={label} filters={{ ...filters, years: locked ? [] : filters.years }}
-        shared={{ title, path, locked }} partnerStats={[]} opponentStats={[]} seasonStats={[]} />
+        shared={{ title, path, locked, topPartners }} partnerStats={[]} opponentStats={[]} seasonStats={[]} />
     )
   }
 

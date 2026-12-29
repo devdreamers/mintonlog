@@ -20,7 +20,7 @@ export function matchAnalysis(tournaments: (HistoryItem & Partial<Pick<Tournamen
     const losses = ms.filter((m) => m.result === 'loss').length
     return {
       id: t.id, name: t.name, date: t.date, event: t.event, scope: t.scope,
-      venue: t.venue, partner: t.partner, placement: t.placement,
+      category: t.category, venue: t.venue, partner: t.partner, placement: t.placement,
       wins, losses, total: ms.length,
       winRate: ms.length > 0 ? Math.round((wins / ms.length) * 100) : null,
     }

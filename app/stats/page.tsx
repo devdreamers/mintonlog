@@ -1,3 +1,4 @@
+import { partners } from '@/lib/partners'
 import { createClient } from '@/lib/supabase/server'
 import { matchAnalysis } from '@/lib/matchAnalysis'
 import { selectTournaments, type HistoryParams } from '@/lib/history'
@@ -36,27 +37,10 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
 
   const { tStats, analysis } = matchAnalysis(tournaments, matches)
 
-  // Partner stats
-  const partnerMap: Record<string, { tournaments: number; wins: number; losses: number }> = {}
-  for (const t of tStats) {
-    if (t.partner) {
-      if (!partnerMap[t.partner]) partnerMap[t.partner] = { tournaments: 0, wins: 0, losses: 0 }
-      partnerMap[t.partner].tournaments++
-      partnerMap[t.partner].wins += t.wins
-      partnerMap[t.partner].losses += t.losses
-    }
-  }
-  const partnerStats = Object.entries(partnerMap)
-    .map(([partner, s]) => ({
-      partner, ...s,
-      winRate: (s.wins + s.losses) > 0 ? Math.round((s.wins / (s.wins + s.losses)) * 100) : null,
-    }))
-    .sort((a, b) => b.tournaments - a.tournaments)
-
   return (
     <StatsClient
       {...analysis}
-      partnerStats={partnerStats}
+      partnerStats={partners(tStats)}
       filters={filters}
       label={label}
       opponentStats={opponents(tournaments, matches)}
