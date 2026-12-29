@@ -26,6 +26,7 @@ export function saveRecord(data: FormData, id?: string) {
     name: field('name'), date: field('date'), event: field('event'),
     scope: scope === '전국' || scope === '지역' ? scope : null,
     category: field('category'), placement: field('placement'),
+    team_name: field('team_name') || null,
     partner: field('partner') || null, venue: field('venue') || null,
     matches: JSON.parse(field('matches_json') || '[]'),
   }

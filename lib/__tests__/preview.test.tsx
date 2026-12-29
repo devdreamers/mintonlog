@@ -38,6 +38,7 @@ it('빈 계정에서 직접 입력하고 다시 방문하면 기록과 분석이
   for (const [name, value] of Object.entries({ name: '봄 대회', date: '2026-04-01', event: '여복', placement: '1위', venue: '봄 체육관' })) {
     fireEvent.change(form.elements.namedItem(name) as HTMLInputElement, { target: { value } })
   }
+  fireEvent.change(screen.getByLabelText('우리 팀 이름 (선택)'), { target: { value: '  봄클럽  ' } })
   fireEvent.click(screen.getByText('+ 추가'))
   fireEvent.change(screen.getByPlaceholderText(/라운드/), { target: { value: '결승' } })
   fireEvent.change(screen.getByPlaceholderText('내'), { target: { value: '25' } })
@@ -47,6 +48,7 @@ it('빈 계정에서 직접 입력하고 다시 방문하면 기록과 분석이
   view.unmount()
 
   const [record] = readRecords(localStorage.getItem(storageKey)!)
+  expect(record.team_name).toBe('봄클럽')
   expect(games(record)[0].scores).toEqual([{ game: 1, us: 25, them: 0 }])
   const home = render(<PreviewAccount />)
   expect(screen.getByText('봄 대회').closest('a')).toHaveAttribute('href', '/preview/' + record.id)
@@ -60,6 +62,7 @@ it('빈 계정에서 직접 입력하고 다시 방문하면 기록과 분석이
   expect(screen.queryByText('공유')).toBeNull()
   home.rerender(<PreviewAccount view={record.id} />)
   expect(screen.getByDisplayValue('봄 체육관')).toBeVisible()
+  expect(screen.getByLabelText('우리 팀 이름 (선택)')).toHaveValue('봄클럽')
   home.rerender(<PreviewAccount />)
   localStorage.setItem('other', 'keep')
   vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
