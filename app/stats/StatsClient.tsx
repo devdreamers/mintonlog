@@ -26,7 +26,7 @@ interface Props {
   chartData: { label: string; value: number }[]
   avgScoreDiff: number | null
   eventBreakdown: { event: string; count: number }[]
-  venueStats: { venue: string; wins: number; losses: number; total: number; winRate: number }[]
+  venueStats: { venue: string; appearances: number; wins: number; losses: number; total: number; winRate: number }[]
   partnerStats: PartnerStats
   filters: { years: string[]; year: string; event: string; scope: string }
   label: string
@@ -262,18 +262,16 @@ export default function StatsClient({
             {/* 행운의 체육관 */}
             {venueStats.length > 0 && (
               <div className="rounded-2xl bg-surface p-4 shadow-sm">
-                <div className="mb-3 flex items-center gap-2">
-                  <span className="text-base">📍</span>
-                  <p className="font-semibold text-strong">행운의 체육관</p>
-                </div>
+                <h2 className="font-semibold text-strong">📍 행운의 체육관</h2>
+                <p className="mb-3 mt-1 text-xs text-muted">2회 이상 출전 기준</p>
                 <div className="flex flex-col gap-2">
-                  {venueStats.slice(0, 3).map((v, i) => (
+                  {venueStats.map((v, i) => (
                     <div key={v.venue} className="flex items-center justify-between rounded-xl bg-inset px-3 py-2.5">
                       <div className="flex items-center gap-2">
                         <span className="text-base">{i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'}</span>
                         <div>
                           <p className="text-sm font-semibold text-strong">{v.venue}</p>
-                          <p className="text-xs text-caption">{v.wins}승 {v.losses}패</p>
+                          <p className="text-xs text-caption">{v.appearances}회 출전 · {v.wins}승 {v.losses}패</p>
                         </div>
                       </div>
                       <WinRateBadge rate={v.winRate} />
@@ -283,10 +281,10 @@ export default function StatsClient({
               </div>
             )}
 
-            {(shared ? topPartners.length : partnerStats.length) > 0 && (
+            {topPartners.length > 0 && (
               <section className="rounded-2xl bg-surface p-4 shadow-sm">
-                <h2 className="mb-3 font-semibold text-strong">🍀 행운의 파트너</h2>
-                {!topPartners.length && <p className="text-sm text-muted">함께 입상한 파트너가 아직 없어요.</p>}
+                <h2 className="font-semibold text-strong">🍀 행운의 파트너</h2>
+                <p className="mb-3 mt-1 text-xs text-muted">2회 이상 출전 기준</p>
                 <ol className="space-y-2">
                   {topPartners.map((p, i) => (
                     <li key={p.partner} className="flex items-center gap-2 rounded-xl bg-inset px-3 py-2.5">

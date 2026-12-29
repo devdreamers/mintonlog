@@ -217,7 +217,7 @@ it('지원하지 않는 분석 조건을 전체 공유로 열지 않는다', asy
   await expect(openLink()).rejects.toThrow('not found')
 })
 
-it('행운의 파트너는 입상률과 입상 횟수 순으로 세 명만 표시하고 전적은 최신순으로 펼친다', () => {
+it('행운의 파트너는 2회 이상 출전한 사람만 표시하고 전적은 최신순으로 펼친다', () => {
   const records = [
     { ...entry, partner: '가', placement: '우승' },
     { ...entry, partner: '나', id: 'n1' },
@@ -231,13 +231,14 @@ it('행운의 파트너는 입상률과 입상 횟수 순으로 세 명만 표�
   const { selected, filters, label } = selectTournaments(records, params)
   const { analysis, tStats } = matchAnalysis(selected, [{ tournament_id: 'n2', result: 'win', scores: [] }])
   const stats = partners(tStats)
-  expect(luckyPartners(stats).map(p => p.partner)).toEqual(['나', '가', '바'])
+  expect(luckyPartners(stats).map(p => p.partner)).toEqual(['나', '다'])
   expect(stats.find(p => p.partner === '다')?.podiumRate).toBe(50)
   expect(luckyPartners(stats.filter(p => p.partner === '라'))).toEqual([])
   render(<StatsClient {...analysis} label={label} filters={filters}
     partnerStats={stats} opponentStats={[]} seasonStats={tStats} />)
   expect(screen.getByText(/행운의 파트너/)).toBeInTheDocument()
-  expect(screen.getAllByRole('listitem')).toHaveLength(3)
+  expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  expect(screen.getAllByText('2회 이상 출전 기준')).toHaveLength(2)
   fireEvent.click(screen.getByText('파트너분석'))
   expect(screen.queryByText('마')).toBeNull()
   const name = screen.getByText('나')
@@ -256,7 +257,8 @@ it('분석 공유는 조건에 맞는 상위 세 명의 이름과 집계만 새 
     ...entry, id: String(i), partner, date: '2026-01-0' + (i + 1),
     scope: i === 4 ? '지역' as const : '전국' as const,
   }))
-  mockDatabase('stats-partners:scope=' + encodeURIComponent('전국'), records)
+  const repeated = records.map(t => ({ ...t, id: t.id + '-second' }))
+  mockDatabase('stats-partners:scope=' + encodeURIComponent('전국'), [...records, ...repeated])
   const page = await openLink({ scope: '지역' })
   expect(JSON.stringify(page.props)).not.toMatch(/가영|마영|서울 대회|김민|"rows"/)
   render(page)
@@ -267,4 +269,26 @@ it('분석 공유는 조건에 맞는 상위 세 명의 이름과 집계만 새 
   mockDatabase('stats:', records)
   const oldPage = await openLink({ partners: '1' })
   expect(JSON.stringify(oldPage.props)).not.toMatch(/가영|나영|다영|라영|마영/)
+})
+
+it('체육관은 경기 수가 아닌 필터 안의 대회 수로 선정하고 동률이면 출전이 많은 순이다', () => {
+  const records = ['단발', '두번', '두번', '세번', '세번', '세번', '단발'].map((venue, i) => ({
+    ...entry, id: String(i), venue, partner: venue, date: i === 6 ? '2025-02-01' : entry.date,
+  }))
+  const { selected } = selectTournaments(records, { year: '2026' })
+  const scores = ['0', '0', '1', '1', '1', '2', '3', '4', '5'].map(tournament_id => ({
+    tournament_id, result: 'win' as const, scores: [],
+  }))
+  const { analysis, tStats } = matchAnalysis(selected, scores)
+  expect(analysis.venueStats.map(v => v.venue)).toEqual(['세번', '두번'])
+  expect(luckyPartners(partners(tStats)).map(p => p.partner)).toEqual(['세번', '두번'])
+})
+
+it('한 대회에서 여러 경기를 해도 두 순위 카드를 모두 숨긴다', () => {
+  const { selected, label, filters } = selectTournaments([{ ...entry, partner: '민지' }], {})
+  const score = { tournament_id: entry.id, result: 'win' as const, scores: [] }
+  const { analysis, tStats } = matchAnalysis(selected, [score, score])
+  render(<StatsClient {...analysis} label={label} filters={filters}
+    partnerStats={partners(tStats)} opponentStats={[]} seasonStats={tStats} />)
+  expect(screen.queryByText(/행운의/)).toBeNull()
 })

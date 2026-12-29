@@ -34,9 +34,9 @@ export function partners(entries: PartnerEntry[]) {
 export type PartnerStats = ReturnType<typeof partners>
 
 export function luckyPartners(stats: PartnerStats) {
-  return stats.filter(p => p.count > 0)
+  return stats.filter(p => p.rows.length >= 2 && p.count > 0)
     .sort((a, b) => b.count * a.rows.length - a.count * b.rows.length ||
-      b.count - a.count || b.rows[0].date.localeCompare(a.rows[0].date))
+      b.rows.length - a.rows.length || b.rows[0].date.localeCompare(a.rows[0].date))
     .slice(0, 3)
     .map(({ partner, rows, count, podiumRate }) => ({ partner, total: rows.length, count, podiumRate }))
 }

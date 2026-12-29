@@ -52,25 +52,30 @@ export function matchAnalysis(tournaments: (HistoryItem & Partial<Pick<Tournamen
     .map(([event, count]) => ({ event, count }))
     .sort((a, b) => b.count - a.count)
 
-  // Venue stats
-  const venueMap: Record<string, { wins: number; losses: number }> = Object.create(null)
-  for (const m of matches) {
-    const t = tournaments.find((t) => t.id === m.tournament_id)
-    if (t?.venue) {
-      if (!venueMap[t.venue]) venueMap[t.venue] = { wins: 0, losses: 0 }
-      if (m.result === 'win') venueMap[t.venue].wins++
-      else venueMap[t.venue].losses++
-    }
+  // Count each tournament once, regardless of the number of matches.
+  const venueMap = new Map<string, { appearances: number; wins: number; losses: number }>()
+  for (const t of tStats) {
+    const venue = t.venue?.trim()
+    if (!venue) continue
+    const stats = venueMap.get(venue) ?? { appearances: 0, wins: 0, losses: 0 }
+    stats.appearances++
+    stats.wins += t.wins
+    stats.losses += t.losses
+    venueMap.set(venue, stats)
   }
-  const venueStats = Object.entries(venueMap)
-    .map(([venue, s]) => ({ venue, ...s, total: s.wins + s.losses, winRate: Math.round((s.wins / (s.wins + s.losses)) * 100) }))
-    .sort((a, b) => b.winRate - a.winRate || b.total - a.total)
+  const venueStats = Array.from(venueMap, ([venue, stats]) => ({
+    venue, ...stats, total: stats.wins + stats.losses,
+  }))
+    .filter(v => v.appearances >= 2 && v.total > 0)
+    .sort((a, b) => b.wins * a.total - a.wins * b.total || b.appearances - a.appearances)
+    .slice(0, 3)
+    .map(v => ({ ...v, winRate: Math.round(100 * v.wins / v.total) }))
 
   return {
     tStats,
     analysis: {
       summary: { ...podium, totalMatches: matches.length, totalWins, totalLosses, winRate },
-      chartData, avgScoreDiff, eventBreakdown, venueStats: venueStats.slice(0, 3),
+      chartData, avgScoreDiff, eventBreakdown, venueStats,
     },
   }
 }
