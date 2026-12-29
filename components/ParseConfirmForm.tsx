@@ -14,6 +14,7 @@ interface Props {
   action: (formData: FormData) => Promise<void>
   file: File | null
   isManual?: boolean
+  initialVenue?: string
 }
 
 function fieldClass(confidence: number): string {
@@ -40,6 +41,7 @@ export default function ParseConfirmForm({
   action,
   file,
   isManual = false,
+  initialVenue,
 }: Props) {
   const { confidence } = parsed
   const [isPending, startTransition] = useTransition()
@@ -174,6 +176,7 @@ export default function ParseConfirmForm({
         <input
           id="field-venue"
           name="venue"
+          defaultValue={initialVenue}
           className="w-full rounded-lg border border-field px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none"
           placeholder="은평다목적체육관"
         />
@@ -212,7 +215,7 @@ export default function ParseConfirmForm({
 
         {matches.length === 0 ? (
           <p className="rounded-lg border border-dashed border-line py-4 text-center text-xs text-caption">
-            파싱된 경기 기록이 없어요. 직접 추가할 수 있어요.
+            {isManual ? '경기 기록을 직접 추가할 수 있어요.' : '파싱된 경기 기록이 없어요. 직접 추가할 수 있어요.'}
           </p>
         ) : (
           <div className="flex flex-col gap-2">

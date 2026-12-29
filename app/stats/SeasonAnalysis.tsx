@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import RecordLink from '@/components/RecordLink'
 import type { Tournament } from '@/types'
 
 export type SeasonEntry = Pick<Tournament, 'id' | 'name' | 'date' | 'event' | 'scope' | 'placement'> & {
@@ -78,6 +78,6 @@ export function TournamentRow({ t, readOnly }: { t: SeasonEntry; readOnly?: bool
     </>
   )
   return readOnly ? <div className={style}>{content}</div> : (
-    <Link prefetch={false} href={'/' + t.id} className={style + ' hover:bg-accent-panel'}>{content}</Link>
+    <RecordLink prefetch={false} href={'/' + t.id} className={style + ' hover:bg-accent-panel'}>{content}</RecordLink>
   )
 }

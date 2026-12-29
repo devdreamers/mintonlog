@@ -63,3 +63,16 @@ it.each(['google', 'kakao'])('%s 수동 연결 결과를 계정 설정으로 전
   expect(failed.headers.get('location')).toBe('https://example.org/?linkResult=failed')
   expect(exchangeCodeForSession).toHaveBeenCalledOnce()
 })
+
+it('Preview에서만 로컬 테스트 계정으로 진입할 수 있다', () => {
+  try {
+    vi.stubEnv('NEXT_PUBLIC_VERCEL_ENV', 'production')
+    const view = render(<LoginPage />)
+    expect(screen.queryByText(/테스트 계정으로 시작/)).toBeNull()
+    vi.stubEnv('NEXT_PUBLIC_VERCEL_ENV', 'preview')
+    view.rerender(<LoginPage />)
+    expect(screen.getByText(/테스트 계정으로 시작/)).toHaveAttribute('href', '/preview')
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})

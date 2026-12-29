@@ -24,7 +24,7 @@ export default function NavBarClient({ name, accountId, providers }: Props) {
   }
   const query = filters.size ? '?' + filters : ''
 
-  if (pathname === '/login') return null
+  if (pathname === '/login' || pathname === '/preview' || pathname.startsWith('/preview/')) return null
 
   return (
     <nav aria-label="Main navigation" className="flex h-13 items-center justify-between gap-2 bg-header px-3 sm:px-5">

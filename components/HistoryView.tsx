@@ -1,5 +1,5 @@
 import { PendingLink } from './RouteLoading'
-import Link from 'next/link'
+import RecordLink from '@/components/RecordLink'
 import StatsBar from '@/components/StatsBar'
 import FilterChips from '@/components/FilterChips'
 import TournamentCard from '@/components/TournamentCard'
@@ -50,7 +50,7 @@ export default function HistoryView({ items, params, localFilters, shared }: Pro
           <span className="py-1.5 text-xs text-accent">읽기 전용</span>
         ) : (
           <div className="ml-auto flex max-w-full items-start justify-end gap-1">
-            <Link
+            <RecordLink
               prefetch={false}
               href={statsQuery ? '/stats?' + statsQuery : '/stats'}
               className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-accent transition-colors hover:bg-accent-panel"
@@ -60,7 +60,7 @@ export default function HistoryView({ items, params, localFilters, shared }: Pro
               </svg>
               <PendingLink target="stats" />
               분석
-            </Link>
+            </RecordLink>
             <ShareButton key={query} query={query} />
             <SaveScreenButton key={'save-' + query} />
           </div>

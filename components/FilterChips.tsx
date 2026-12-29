@@ -1,6 +1,8 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { useContext } from 'react'
+import { PreviewMode } from './RecordLink'
 import { filterQuery, scopeOptions } from '@/lib/history'
 
 interface Props {
@@ -23,7 +25,8 @@ export default function FilterChips({ years, year, event, scope, award, sharedPa
   const router = useRouter()
 
   const analysis = award === undefined
-  const path = sharedPath ?? (analysis ? '/stats' : '/')
+  const preview = useContext(PreviewMode)
+  const path = sharedPath ?? (preview ? (analysis ? '/preview/stats' : '/preview') : (analysis ? '/stats' : '/'))
   const isTotal = !year && !event && !scope && !award
 
   function navigate(url: string) {

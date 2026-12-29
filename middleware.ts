@@ -3,6 +3,10 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 export async function middleware(request: NextRequest) {
+  const path = request.nextUrl.pathname
+  if (path === '/preview' || path.startsWith('/preview/')) {
+    return process.env.VERCEL_ENV === 'preview' ? NextResponse.next() : new NextResponse(null, { status: 404 })
+  }
   // The OAuth callback establishes its own session from the authorization code.
   if (request.nextUrl.pathname === '/auth/callback') return NextResponse.next()
 

@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { Suspense, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -100,6 +101,12 @@ export default function LoginPage() {
           </svg>
           카카오 로그인
         </button>
+
+        {process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview' && (
+          <Link prefetch={false} href="/preview" className="mt-3 block rounded-2xl border border-violet-400/50 px-5 py-3 text-center text-sm font-semibold text-violet-100 hover:bg-white/10">
+            테스트 계정으로 시작 · 이 브라우저에만 저장
+          </Link>
+        )}
 
         {failed ? (
           <p role="alert" className="mt-4 text-center text-sm text-red-200">

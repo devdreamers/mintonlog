@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { PreviewMode } from './RecordLink'
 
 type Props = { query: string } | { importData: string }
 
@@ -11,6 +12,8 @@ export default function ShareButton(props: Props) {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [fallback, setFallback] = useState('')
+
+  if (useContext(PreviewMode)) return null
 
   async function handleShare() {
     setLoading(true)

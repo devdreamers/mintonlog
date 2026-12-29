@@ -1,5 +1,5 @@
 // components/TournamentCard.tsx
-import Link from 'next/link'
+import RecordLink from '@/components/RecordLink'
 import MedalBadge from './MedalBadge'
 import type { HistoryItem } from '@/lib/history'
 
@@ -43,8 +43,8 @@ export default function TournamentCard({ tournament, readOnly }: Props) {
   )
   if (readOnly) return card
   return (
-    <Link prefetch={false} href={`/${tournament.id}`} aria-label={[tournament.scope, tournament.name].filter(Boolean).join(' ')}>
+    <RecordLink prefetch={false} href={`/${tournament.id}`} aria-label={[tournament.scope, tournament.name].filter(Boolean).join(' ')}>
       {card}
-    </Link>
+    </RecordLink>
   )
 }
