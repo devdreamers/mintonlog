@@ -26,18 +26,9 @@ export default async function HomePage({
     if (data.length < pageSize) break
   }
 
-  // Share token (non-blocking — null if table doesn't exist yet)
-  const { data: { user } } = await supabase.auth.getUser()
-  const { data: shareData } = await supabase
-    .from('share_settings')
-    .select('token')
-    .eq('user_id', user?.id ?? '')
-    .maybeSingle()
-  const shareToken = shareData?.token ?? null
-
   return (
     <main>
-      <HistoryView items={items} params={await searchParams} shareToken={shareToken} />
+      <HistoryView items={items} params={await searchParams} />
       <FAB />
     </main>
   )

@@ -1,7 +1,10 @@
 import { notFound } from 'next/navigation'
 import { createServiceClient } from '@/lib/supabase/server'
 import HistoryView from '@/components/HistoryView'
-import type { HistoryItem, HistoryParams } from '@/lib/history'
+import type { SharedMatch } from '@/components/SharedTournament'
+import { filterQuery, history, type HistoryItem, type HistoryParams } from '@/lib/history'
+
+export const metadata = { robots: { index: false, follow: false } }
 
 export default async function SharedPage({
   params, searchParams,
@@ -10,15 +13,22 @@ export default async function SharedPage({
   searchParams: Promise<HistoryParams>
 }) {
   const { token } = await params
+  // Legacy links used a single hex token for every combination of filters.
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token)) notFound()
   const supabase = createServiceClient()
-  const { data: settings } = await supabase
-    .from('share_settings')
-    .select('user_id')
+  const { data: settings, error: lookupError } = await supabase
+    .from('history_shares')
+    .select('user_id, filters')
     .eq('token', token)
-    .single()
-  if (!settings?.user_id) notFound()
+    .maybeSingle()
+  if (lookupError) throw lookupError
+  if (!settings?.user_id || typeof settings.filters !== 'string') notFound()
 
-  // Only retrieve public summary fields for the owner of this link.
+  const locked = settings.filters !== ''
+  const selection: HistoryParams = locked
+    ? Object.fromEntries(new URLSearchParams(settings.filters))
+    : await searchParams
+
   const items: HistoryItem[] = []
   const pageSize = 1000
   while (true) {
@@ -33,9 +43,28 @@ export default async function SharedPage({
     if (data.length < pageSize) break
   }
 
+  const { visible, filters } = history(items, selection)
+  // Never silently drop a saved restriction, even if the filter options change.
+  if (locked && filterQuery(filters).toString() !== settings.filters) notFound()
+
+  const matches: SharedMatch[] = []
+  for (let i = 0; i < visible.length; i += 100) {
+    const ids = visible.slice(i, i + 100).map(t => t.id)
+    for (let start = 0; ; start += pageSize) {
+      const { data, error } = await supabase.from('matches')
+        .select('id, tournament_id, round, result, scores, opponent_team, opponent1, opponent2')
+        .in('tournament_id', ids)
+        .order('created_at').order('id')
+        .range(start, start + pageSize - 1)
+      if (error) throw error
+      matches.push(...data)
+      if (data.length < pageSize) break
+    }
+  }
+
   return (
     <main>
-      <HistoryView items={items} params={await searchParams} sharedPath={'/s/' + encodeURIComponent(token)} />
+      <HistoryView items={items} params={selection} shared={{ path: '/s/' + token, locked, matches }} />
     </main>
   )
 }

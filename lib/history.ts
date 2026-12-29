@@ -29,7 +29,7 @@ export function filterQuery({ year, event, scope, award }: {
 
 export function selectTournaments<T extends HistoryItem>(items: T[], params: HistoryParams) {
   const years = [...new Set(items.map(t => t.date.slice(0, 4)))].sort().reverse()
-  const year = params.year && years.includes(params.year) ? params.year : ''
+  const year = typeof params.year === 'string' && /^\d{4}$/.test(params.year) ? params.year : ''
   const event = params.event && ['혼복', '여복', '남복'].includes(params.event) ? params.event : ''
   const scope = params.scope && scopeOptions.includes(params.scope) ? params.scope : ''
   const selected = items.filter(t =>

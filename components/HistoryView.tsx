@@ -1,16 +1,24 @@
 import StatsBar from '@/components/StatsBar'
 import FilterChips from '@/components/FilterChips'
 import TournamentCard from '@/components/TournamentCard'
+import SharedTournament, { type SharedMatch } from './SharedTournament'
 import ShareButton from './ShareButton'
 import { filterQuery, history, type HistoryItem, type HistoryParams } from '@/lib/history'
 
 type Props = {
   items: HistoryItem[]
   params: HistoryParams
-} & ({ sharedPath: string; shareToken?: never } | { sharedPath?: never; shareToken: string | null })
+  shared?: { path: string; locked: boolean; matches: SharedMatch[] }
+}
 
-export default function HistoryView({ items, params, sharedPath, shareToken }: Props) {
+export default function HistoryView({ items, params, shared }: Props) {
   const { visible, filters, stats, title } = history(items, params)
+  const byTournament = new Map<string, SharedMatch[]>()
+  for (const match of shared?.matches ?? []) {
+    const rows = byTournament.get(match.tournament_id) ?? []
+    rows.push(match)
+    byTournament.set(match.tournament_id, rows)
+  }
   const query = filterQuery(filters).toString()
 
   // Group by year
@@ -24,13 +32,18 @@ export default function HistoryView({ items, params, sharedPath, shareToken }: P
   return (
     <>
       <StatsBar stats={stats} title={title} />
-      <FilterChips {...filters} sharedPath={sharedPath} />
+      {shared?.locked ? (
+        <div className="bg-surface px-4 pt-3 text-sm font-semibold text-accent">
+          {[filters.year && filters.year + '년', filters.event, filters.scope, filters.award && '수상'].filter(Boolean).join(' · ')}
+          <span className="ml-2 text-xs font-normal text-muted">공유 조건 고정</span>
+        </div>
+      ) : <FilterChips {...filters} sharedPath={shared?.path} />}
       <div className="flex items-center justify-between border-b border-divider bg-surface px-4 py-1">
         <span className="text-xs font-medium text-muted">{filters.award ? '수상 이력' : '대회 이력'} {visible.length}건</span>
-        {sharedPath ? (
+        {shared ? (
           <span className="py-1.5 text-xs text-accent">읽기 전용</span>
         ) : (
-          <ShareButton key={query} initialToken={shareToken ?? null} query={query} />
+          <ShareButton key={query} query={query} />
         )}
       </div>
       <div className="px-5 pb-24 pt-3">
@@ -45,8 +58,10 @@ export default function HistoryView({ items, params, sharedPath, shareToken }: P
               {yr}년
             </p>
             <div className="flex flex-col gap-2.5">
-              {items.map((t) => (
-                <TournamentCard key={t.id} tournament={t} readOnly={!!sharedPath} />
+              {items.map(t => shared ? (
+                <SharedTournament key={t.id} tournament={t} matches={byTournament.get(t.id) ?? []} />
+              ) : (
+                <TournamentCard key={t.id} tournament={t} />
               ))}
             </div>
           </div>

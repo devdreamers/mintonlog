@@ -21,7 +21,7 @@ export default function TournamentCard({ tournament, readOnly }: Props) {
     .join(' · ')
 
   const card = (
-    <div className={`flex items-center gap-3 rounded-xl bg-surface p-4 shadow-sm ${readOnly ? '' : 'hover:shadow-md transition-shadow'}`}>
+    <div className={`flex items-center gap-3 rounded-xl bg-surface p-4 ${readOnly ? '' : 'shadow-sm hover:shadow-md transition-shadow'}`}>
       <MedalBadge placement={tournament.placement} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
