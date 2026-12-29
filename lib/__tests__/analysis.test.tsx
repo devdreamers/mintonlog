@@ -108,7 +108,7 @@ it('입상률은 선택한 대회 중 공동 3위까지의 비율로 계산한�
 
 it('팀명 검색은 복식 경기를 한 번만 세고 선수명이 없는 경기까지 합산한다', () => {
   const data = opponents([june, july], [
-    { ...games('김민', 'b', 'W')[0], opponent2: '이현', opponent_team: ' Ace클럽 ' },
+    { ...games('김민', 'b', 'W')[0], opponent2: '이현수', opponent_team: ' Ace클럽 ' },
     { ...games('팀', 'a', 'L')[0], opponent1: null, opponent_team: 'Ace클럽' },
     { ...games('김민', 'a', 'L')[0], opponent_team: '다른팀' },
   ])
@@ -116,12 +116,12 @@ it('팀명 검색은 복식 경기를 한 번만 세고 선수명이 없는 경�
   expect(teams).toMatchObject([{ name: 'Ace클럽', wins: 0, losses: 1, lastDate: june.date }])
   render(<OpponentAnalysis data={data} />)
   const search = screen.getByRole('searchbox')
-  fireEvent.change(search, { target: { value: ' ace ' } })
+  fireEvent.change(search, { target: { value: ' cE클 ' } })
   expect(screen.getByRole('status')).toHaveTextContent('1건')
   expect(screen.getByText('2경기 · 1승 1패')).toBeVisible()
   fireEvent.click(screen.getByText('팀 · Ace클럽'))
-  expect(screen.getByText('김민 · 이현')).toBeVisible()
+  expect(screen.getByText('김민 · 이현수')).toBeVisible()
   expect(screen.getAllByRole('link').map(a => a.getAttribute('href'))).toEqual(['/b', '/a'])
-  fireEvent.change(search, { target: { value: '이현' } })
+  fireEvent.change(search, { target: { value: '현' } })
   expect(screen.getByText('1경기 · 1승 0패')).toBeVisible()
 })
