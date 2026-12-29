@@ -77,7 +77,7 @@ export default function PerformanceChart({ data }: { data: Trend }) {
             return (
               <g key={i} textAnchor="middle" fontSize="10.5" fontWeight="600">
                 <circle cx={p.x} cy={p.line} r="4" fill="var(--color-teal-500)" stroke="var(--color-surface)" strokeWidth="1.5" />
-                <g stroke="var(--color-surface)" strokeWidth="3" paintOrder="stroke">
+                <g fontSize="9.5" fontWeight="300" stroke="var(--color-surface)" strokeWidth="3" paintOrder="stroke">
                   <text x={p.x} y={p.line + (above ? -9 : 15)} className={mint} fill="currentColor">{p.winRate}%</text>
                   <text x={p.x} y={p.bar + (above ? 14 : -7)} fill={p.value < 0 ? 'var(--color-loss)' : 'var(--chart-violet)'}>{signed(p.value)}</text>
                 </g>
