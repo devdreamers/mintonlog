@@ -37,7 +37,7 @@ export default function PerformanceChart({ data }: { data: Trend }) {
   const y = (v: number) => 22 + 132 * (high - v / step) / (high - low)
   const rateY = (v: number) => 22 + 132 * (1 - v / 100)
   const zero = y(0)
-  const barWidth = Math.min(25, 260 / data.length * 0.75)
+  const barWidth = Math.min(28, 260 / data.length * 0.75)
   const points = data.map((d, i) => ({
     ...d, x: 24 + (i + 0.5) * 260 / data.length, bar: y(d.value), line: rateY(d.winRate),
   }))
