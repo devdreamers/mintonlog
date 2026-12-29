@@ -1,5 +1,6 @@
+import { PendingPage, RouteLoading } from '@/components/RouteLoading'
 import type { Metadata, Viewport } from 'next'
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import './globals.css'
 import NavBar from '@/components/NavBar'
 
@@ -34,8 +35,12 @@ export default function RootLayout({
   return (
     <html lang="ko">
       <body className="bg-canvas min-h-screen overflow-x-hidden">
-        <NavBar />
-        {children}
+        <RouteLoading>
+          <Suspense fallback={<PendingPage />}>
+            <NavBar />
+          </Suspense>
+          {children}
+        </RouteLoading>
       </body>
     </html>
   )

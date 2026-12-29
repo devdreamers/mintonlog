@@ -111,3 +111,24 @@
     display: none;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .shuttle-flight {
+    animation: shuttle-flight 1.8s linear infinite, shuttle-arc 0.9s infinite;
+  }
+}
+
+@keyframes shuttle-flight {
+  0%, 100% { transform: translate(-58px, 0) rotate(130deg); }
+  23% { transform: translateX(0) rotate(90deg); }
+  46% { transform: translate(58px, 0) rotate(50deg); }
+  50% { transform: translate(58px, 0) rotate(-130deg); }
+  73% { transform: translateX(0) rotate(-90deg); }
+  96% { transform: translate(-58px, 0) rotate(-50deg); }
+}
+
+@keyframes shuttle-arc {
+  0% { translate: 0 0; animation-timing-function: ease-out; }
+  46% { translate: 0 -30px; animation-timing-function: ease-in; }
+  92%, 100% { translate: 0 0; }
+}

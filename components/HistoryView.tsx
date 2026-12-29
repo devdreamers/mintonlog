@@ -1,3 +1,4 @@
+import { PendingLink } from './RouteLoading'
 import Link from 'next/link'
 import StatsBar from '@/components/StatsBar'
 import FilterChips from '@/components/FilterChips'
@@ -57,6 +58,7 @@ export default function HistoryView({ items, params, localFilters, shared }: Pro
               <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
                 <path d="M4 3v17h17M9 15v-4m5 4V5m5 10V8" />
               </svg>
+              <PendingLink target="stats" />
               분석
             </Link>
             <ShareButton key={query} query={query} />
