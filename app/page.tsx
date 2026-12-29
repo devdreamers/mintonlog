@@ -1,6 +1,5 @@
 // app/page.tsx
 import { createClient } from '@/lib/supabase/server'
-import { computeStats } from '@/lib/stats'
 import StatsBar from '@/components/StatsBar'
 import FilterChips from '@/components/FilterChips'
 import TournamentCard from '@/components/TournamentCard'
@@ -29,8 +28,7 @@ export default async function HomePage({
     items.push(...data)
     if (data.length < pageSize) break
   }
-  const stats = computeStats(items.map(t => t.placement))
-  const { visible, filters } = history(items, await searchParams)
+  const { visible, filters, stats, title } = history(items, await searchParams)
 
   // Share token (non-blocking — null if table doesn't exist yet)
   const { data: { user } } = await supabase.auth.getUser()
@@ -51,10 +49,10 @@ export default async function HomePage({
 
   return (
     <main>
-      <StatsBar stats={stats} />
+      <StatsBar stats={stats} title={title} />
       <FilterChips {...filters} />
       <div className="flex items-center justify-between border-b border-gray-100 bg-white px-4 py-1">
-        <span className="text-xs font-medium text-gray-500">대회 이력 {visible.length}건</span>
+        <span className="text-xs font-medium text-gray-500">{filters.award ? '수상 이력' : '대회 이력'} {visible.length}건</span>
         <ShareButton initialToken={shareToken} />
       </div>
       <div className="px-5 pb-24 pt-3">

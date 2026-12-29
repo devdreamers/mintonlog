@@ -1,3 +1,4 @@
+import { computeStats } from './stats'
 import type { Tournament } from '@/types'
 
 export interface HistoryParams {
@@ -17,11 +18,17 @@ export function history(items: Tournament[], params: HistoryParams) {
   const event = params.event && ['혼복', '여복', '남복'].includes(params.event) ? params.event : ''
   const scope = params.scope && scopeOptions.includes(params.scope) ? params.scope : ''
   const award = params.award === '1' || params.event === 'award'
-  const visible = items.filter(t =>
+  const selected = items.filter(t =>
     (!year || t.date.startsWith(year)) &&
     (!event || t.event === event) &&
-    (!scope || (t.scope ?? '미지정') === scope) &&
-    (!award || awards.has(t.placement))
+    (!scope || (t.scope ?? '미지정') === scope)
   )
-  return { visible, filters: { years, year, event, scope, award } }
+  const stats = computeStats(selected.map(t => t.placement))
+  const scopeLabel = scope === '미지정' ? '구분 미지정' : scope && scope + '대회'
+  const label = [year && year + '년', event, scopeLabel].filter(Boolean).join(' · ')
+  const title = (label || '전체') + ' 수상 실적'
+
+  // 수상 필터는 목록만 좁히고 출전 수는 유지한다.
+  const visible = award ? selected.filter(t => awards.has(t.placement)) : selected
+  return { visible, stats, title, filters: { years, year, event, scope, award } }
 }

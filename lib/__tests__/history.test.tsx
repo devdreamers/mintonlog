@@ -73,3 +73,22 @@ it('구분만 해제하면 나머지 조건을 유지한다', () => {
   fireEvent.change(screen.getByLabelText('구분'), { target: { value: '' } })
   expect(push).toHaveBeenLastCalledWith('/?year=2024', { scroll: false })
 })
+
+it('수상만 선택하면 전체 출전 수와 제목은 유지하고 입상 목록만 표시한다', () => {
+  const { stats, title, visible } = history(items, { award: '1' })
+  expect(title).toBe('전체 수상 실적')
+  expect(stats).toEqual({ gold: 1, silver: 0, bronze: 1, total: 4 })
+  expect(visible).toEqual([base, items[2]])
+})
+
+it('연도와 종목, 구분에 맞게 제목과 실적을 함께 변경한다', () => {
+  const year = history(items, { year: '2025' })
+  expect(year.title).toBe('2025년 수상 실적')
+  expect(year.stats).toEqual({ gold: 0, silver: 0, bronze: 1, total: 2 })
+  const params = { year: '2025', event: '여복', scope: '지역', award: '1' }
+  const result = history(items, params)
+  expect(result.title).toBe('2025년 · 여복 · 지역대회 수상 실적')
+  expect(result.stats).toEqual({ gold: 0, silver: 0, bronze: 0, total: 1 })
+  expect(result.visible).toEqual([])
+  expect(history(items, { ...params, scope: '전국' }).stats.total).toBe(0)
+})

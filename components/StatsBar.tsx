@@ -3,6 +3,7 @@ import type { Stats } from '@/types'
 
 interface Props {
   stats: Stats
+  title?: string
 }
 
 const CARDS = [
@@ -12,11 +13,11 @@ const CARDS = [
   { key: 'total' as const, label: '출전', icon: '🏸', color: 'text-violet-400' },
 ]
 
-export default function StatsBar({ stats }: Props) {
+export default function StatsBar({ stats, title = '전체 수상 실적' }: Props) {
   return (
     <div className="bg-[#1a1a2e] px-5 pb-8 pt-6">
       <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-gray-400">
-        전체 수상 실적
+        {title}
       </p>
       <div className="grid grid-cols-4 gap-3">
         {CARDS.map(({ key, label, icon, color }) => (
