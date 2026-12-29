@@ -285,7 +285,7 @@ export default function StatsClient({
 
             {(shared ? topPartners.length : partnerStats.length) > 0 && (
               <section className="rounded-2xl bg-surface p-4 shadow-sm">
-                <h2 className="mb-3 font-semibold text-strong">🤝 행운의 파트너</h2>
+                <h2 className="mb-3 font-semibold text-strong">🍀 행운의 파트너</h2>
                 {!topPartners.length && <p className="text-sm text-muted">함께 입상한 파트너가 아직 없어요.</p>}
                 <ol className="space-y-2">
                   {topPartners.map((p, i) => (

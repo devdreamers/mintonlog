@@ -46,12 +46,34 @@ export default function SeasonAnalysis({ entries }: { entries: SeasonEntry[] }) 
   )
 }
 
+function placementColor(placement: string) {
+  switch (placement.replace(/\s/g, '')) {
+    case '1위':
+    case '우승':
+      return 'text-yellow-700 dark:text-yellow-300'
+    case '2위':
+    case '준우승':
+      return 'text-slate-600 dark:text-slate-300'
+    case '3위':
+    case '공동3위':
+      return 'text-orange-800 dark:text-orange-300'
+    case '예선탈락':
+    case '예탈':
+      return 'text-rose-700 dark:text-rose-300'
+    default:
+      return placement ? 'text-accent-strong' : 'text-muted'
+  }
+}
+
 export function TournamentRow({ t }: { t: SeasonEntry }) {
   return (
     <Link href={'/' + t.id} className="block break-words border-t border-line p-3 hover:bg-accent-panel">
       <p className="text-xs text-muted">{t.date} · {t.event} · {t.scope ?? '미지정'}{t.category && ' · ' + t.category}</p>
       <p className="my-1 text-sm font-semibold text-strong">{t.name}</p>
-      <p className="text-xs text-accent-strong">{t.placement || '성적 미입력'} · {t.wins + t.losses ? t.wins + '승 ' + t.losses + '패' : '경기 미기록'}</p>
+      <p className="text-xs text-secondary">
+        <span className={placementColor(t.placement || '')}>{t.placement || '성적 미입력'}</span>
+        {' · '}{t.wins + t.losses ? t.wins + '승 ' + t.losses + '패' : '경기 미기록'}
+      </p>
     </Link>
   )
 }
