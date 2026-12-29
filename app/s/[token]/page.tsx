@@ -1,3 +1,4 @@
+import { isShareToken } from '@/lib/shareToken'
 import { displayName } from '@/lib/displayName'
 import { notFound } from 'next/navigation'
 import { createServiceClient } from '@/lib/supabase/server'
@@ -17,13 +18,13 @@ export default async function SharedPage({
   searchParams: Promise<HistoryParams>
 }) {
   const { token } = await params
-  // Legacy links used a single hex token for every combination of filters.
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token)) notFound()
+  if (!isShareToken(token)) notFound()
   const supabase = createServiceClient()
   const { data: settings, error: lookupError } = await supabase
-    .from('history_shares')
+    .from('share_links')
     .select('user_id, filters')
     .eq('token', token)
+    .gt('expires_at', 'now')
     .maybeSingle()
   if (lookupError) throw lookupError
   if (!settings?.user_id || typeof settings.filters !== 'string') notFound()

@@ -8,5 +8,5 @@ export default async function NavBar() {
     data: { user },
   } = await supabase.auth.getUser()
 
-  return <NavBarClient name={user ? displayName(user) : null} />
+  return <NavBarClient accountId={user?.id} name={user ? displayName(user) : null} />
 }

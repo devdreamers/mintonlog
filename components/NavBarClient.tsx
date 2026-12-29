@@ -1,16 +1,15 @@
 'use client'
 
-import NameEditor from './NameEditor'
+import AccountSettings from './AccountSettings'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/client'
-import { useRouter, usePathname, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 
 interface Props {
   name: string | null
+  accountId: string | undefined
 }
 
-export default function NavBarClient({ name }: Props) {
-  const router = useRouter()
+export default function NavBarClient({ name, accountId }: Props) {
   const pathname = usePathname()
 
   const search = useSearchParams()
@@ -25,32 +24,13 @@ export default function NavBarClient({ name }: Props) {
 
   if (pathname === '/login') return null
 
-  async function handleLogout() {
-    const supabase = createClient()
-    const { error } = await supabase.auth.signOut()
-    if (error) {
-      console.error('Sign-out failed:', error.message)
-      return
-    }
-    router.refresh()
-  }
-
   return (
     <nav aria-label="Main navigation" className="flex h-13 items-center justify-between gap-2 bg-header px-3 sm:px-5">
       <Link href={pathname === '/stats' ? '/' + query : '/'} className="shrink-0 text-lg font-bold text-white tracking-tight">
         Minton <span className="text-violet-400">Log</span>
       </Link>
-      {name ? (
-        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
-          <NameEditor name={name} />
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="shrink-0 rounded-lg bg-violet-700 px-3 py-1.5 text-sm text-white hover:bg-violet-600 transition-colors"
-          >
-            로그아웃
-          </button>
-        </div>
+      {name && accountId ? (
+        <AccountSettings key={accountId} name={name} accountId={accountId} />
       ) : (
         <Link
           href="/login"

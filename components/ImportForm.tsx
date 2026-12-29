@@ -7,7 +7,6 @@ import type { ImportPayload } from '@/lib/import'
 
 interface Props {
   payload: ImportPayload
-  encodedData: string
 }
 
 export default function ImportForm({ payload }: Props) {

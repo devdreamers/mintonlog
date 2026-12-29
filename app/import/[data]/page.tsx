@@ -1,3 +1,5 @@
+import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { isShareToken } from '@/lib/shareToken'
 import { notFound } from 'next/navigation'
 import { decodeImportPayload } from '@/lib/import'
 import ImportForm from '@/components/ImportForm'
@@ -8,7 +10,15 @@ export default async function ImportPage({
   params: Promise<{ data: string }>
 }) {
   const { data } = await params
-  const payload = decodeImportPayload(data)
+  if (!isShareToken(data)) notFound()
+  const client = await createClient()
+  const { data: { user } } = await client.auth.getUser()
+  if (!user) notFound()
+  const { data: link, error } = await createServiceClient().from('share_links')
+    .select('payload').eq('token', data).gt('expires_at', 'now').maybeSingle()
+  if (error) throw error
+  if (!link?.payload) notFound()
+  const payload = decodeImportPayload(link.payload)
   if (!payload) notFound()
 
   return (
@@ -19,7 +29,7 @@ export default async function ImportPage({
           파트너가 공유한 대회예요. 파트너 이름만 수정하고 저장하세요.
         </p>
       </div>
-      <ImportForm payload={payload} encodedData={data} />
+      <ImportForm payload={payload} />
     </main>
   )
 }

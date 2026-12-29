@@ -6,6 +6,8 @@ import NavBarClient from '@/components/NavBarClient'
 import StatsClient from '@/app/stats/StatsClient'
 import { matchAnalysis } from '@/lib/matchAnalysis'
 import { selectTournaments } from '@/lib/history'
+import ShareButton from '@/components/ShareButton'
+import ImportPage from '@/app/import/[data]/page'
 import SharedPage from '@/app/s/[token]/page'
 import HistoryView from '@/components/HistoryView'
 import type { HistoryItem } from '@/lib/history'
@@ -22,7 +24,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, refresh }),
   notFound: () => { throw new Error('not found') },
 }))
-vi.mock('@/lib/supabase/server', () => ({ createServiceClient: () => ({ from, auth: { admin: { getUserById } } }) }))
+vi.mock('@/lib/supabase/server', () => ({ createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: 'visitor' } } }) } }), createServiceClient: () => ({ from, auth: { admin: { getUserById } } }) }))
 vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({ auth: { updateUser, getUser: async () => ({ data: { user: { id: 'owner' } } }) }, from }),
 }))
@@ -50,7 +52,7 @@ function mockDatabase(filters: string, tournaments: HistoryItem[] = items) {
   const db = {
     select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(),
-    upsert: vi.fn().mockResolvedValue({ error: null }),
+    insert: vi.fn().mockReturnThis(), gt: vi.fn().mockReturnThis(),
     single: vi.fn().mockResolvedValue({ data: { token } }),
     maybeSingle: vi.fn().mockResolvedValue({ data: { user_id: 'owner', filters } }),
     range: vi.fn().mockResolvedValueOnce({ data: tournaments }).mockReturnValueOnce({ overrideTypes: async () => ({ data: [{
@@ -74,7 +76,7 @@ it('공유 조건을 소유자별로 저장하고 주소에는 토큰만 넣는�
   expect(screen.getByRole('link', { name: '분석' })).toHaveAttribute('href', '/stats?' + query.replace('&award=1', ''))
   fireEvent.click(screen.getByText('공유'))
   await waitFor(() => expect(writeText).toHaveBeenCalledOnce())
-  expect(db.upsert).toHaveBeenCalledWith({ user_id: 'owner', filters: query }, expect.objectContaining({ ignoreDuplicates: true }))
+  expect(db.insert).toHaveBeenCalledWith({ filters: query })
   expect(writeText.mock.calls[0][0]).toBe(window.location.origin + '/s/' + token)
 })
 
@@ -128,10 +130,10 @@ it('기존 토큰과 잘못 저장된 필터는 거부한다', async () => {
 
 it.each([true, false])('상단 메뉴에서 분석 링크를 숨긴다 (로그인 여부 %s)', (isLoggedIn) => {
   pathname.mockReturnValue('/s/' + token)
-  const { rerender } = render(<NavBarClient name={isLoggedIn ? '방문자' : null} />)
+  const { rerender } = render(<NavBarClient accountId="owner" name={isLoggedIn ? '방문자' : null} />)
   expect(screen.queryByRole('link', { name: '분석' })).toBeNull()
   pathname.mockReturnValue('/')
-  rerender(<NavBarClient name={isLoggedIn ? '방문자' : null} />)
+  rerender(<NavBarClient accountId="owner" name={isLoggedIn ? '방문자' : null} />)
   expect(screen.queryByRole('link', { name: '분석' })).toBeNull()
 })
 
@@ -154,7 +156,7 @@ it('계정 실명 대신 계정마다 고정된 기본 닉네임을 공유한다
 it('상단의 본인 이름을 눌러 닉네임을 수정한다', async () => {
   pathname.mockReturnValue('/')
   updateUser.mockResolvedValueOnce({ error: null })
-  render(<NavBarClient name="날쌘 수달 27" />)
+  render(<NavBarClient accountId="owner" name="날쌘 수달 27" />)
   const dialog = document.querySelector('dialog')!
   dialog.showModal = () => dialog.setAttribute('open', '')
   dialog.close = () => dialog.removeAttribute('open')
@@ -181,9 +183,9 @@ it('경기분석 탭에서만 별도의 분석 링크를 만든다', async () =>
     partnerStats={[]} opponentStats={[]} seasonStats={[]} />)
   fireEvent.click(screen.getByText('공유'))
   await waitFor(() => expect(writeText).toHaveBeenCalledOnce())
-  expect(db.upsert).toHaveBeenCalledWith({
-    user_id: 'owner', filters: 'stats-partners:' + query.replace('&award=1', ''),
-  }, expect.anything())
+  expect(db.insert).toHaveBeenCalledWith({
+    filters: 'stats-partners:' + query.replace('&award=1', ''),
+  })
   for (const tab of ['시즌분석', '파트너분석', '상대분석']) {
     fireEvent.click(screen.getByText(tab))
     expect(screen.queryByText('공유')).toBeNull()
@@ -291,4 +293,46 @@ it('한 대회에서 여러 경기를 해도 두 순위 카드를 모두 숨긴�
   render(<StatsClient {...analysis} label={label} filters={filters}
     partnerStats={partners(tStats)} opponentStats={[]} seasonStats={tStats} />)
   expect(screen.queryByText(/행운의/)).toBeNull()
+})
+
+it('파트너에게 공유는 매번 새 토큰 주소를 복사하고 유효기간을 알린다', async () => {
+  const db = mockDatabase('')
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  render(<ShareButton importData="encoded" />)
+  const button = screen.getByRole('button', { name: '파트너에게 공유' })
+  fireEvent.click(button)
+  expect(await screen.findByRole('status')).toHaveTextContent('24시간 유효')
+  expect(writeText).toHaveBeenCalledWith(window.location.origin + '/import/' + token)
+  expect(from).toHaveBeenCalledWith('share_links')
+  expect(db.insert).toHaveBeenCalledWith({ payload: 'encoded' })
+  fireEvent.click(button)
+  await waitFor(() => expect(db.insert).toHaveBeenCalledTimes(2))
+})
+
+it('만료된 이력·분석·파트너 링크 및 과거의 직접 가져오기 주소를 거부한다', async () => {
+  const db = mockDatabase('')
+  db.maybeSingle.mockResolvedValue({ data: null })
+  await expect(openLink()).rejects.toThrow('not found')
+  await expect(ImportPage({ params: Promise.resolve({ data: token }) })).rejects.toThrow('not found')
+  await expect(ImportPage({ params: Promise.resolve({ data: 'e30' }) })).rejects.toThrow('not found')
+  expect(db.gt.mock.calls).toEqual([['expires_at', 'now'], ['expires_at', 'now']])
+  expect(db.range).not.toHaveBeenCalled()
+})
+
+it('계정 설정에서 탈퇴 확인을 취소하면 동의가 초기화된다', () => {
+  pathname.mockReturnValue('/')
+  render(<NavBarClient name="본인" accountId="owner" />)
+  const dialog = document.querySelector('dialog')!
+  dialog.showModal = () => dialog.setAttribute('open', '')
+  expect(screen.queryByRole('button', { name: '로그아웃' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '본인님 계정 설정' }))
+  expect(screen.getByRole('button', { name: '로그아웃' })).toBeInTheDocument()
+  fireEvent.click(screen.getByText('회원 탈퇴'))
+  expect(screen.getByText('회원 탈퇴')).toBeDisabled()
+  fireEvent.click(screen.getByRole('checkbox'))
+  expect(screen.getByText('회원 탈퇴')).toBeEnabled()
+  fireEvent.click(screen.getByText('취소'))
+  fireEvent.click(screen.getByText('회원 탈퇴'))
+  expect(screen.getByText('회원 탈퇴')).toBeDisabled()
 })
