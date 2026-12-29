@@ -12,10 +12,10 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-  title: 'MintonLog — 배드민턴 대회 이력',
+  title: 'Minton Log — 배드민턴 대회 이력',
   description: '나의 배드민턴 대회 이력과 수상 결과를 한 곳에서 관리',
   openGraph: {
-    title: 'MintonLog',
+    title: 'Minton Log',
     description: '배드민턴 대회 이력 관리',
     type: 'website',
   },

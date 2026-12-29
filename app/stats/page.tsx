@@ -6,7 +6,7 @@ import StatsClient from './StatsClient'
 import type { Tournament, Match } from '@/types'
 import type { Metadata } from 'next'
 
-export const metadata: Metadata = { title: '분석 — MintonLog' }
+export const metadata: Metadata = { title: '분석 — Minton Log' }
 
 export default async function StatsPage({ searchParams }: { searchParams: Promise<HistoryParams> }) {
   const supabase = await createClient()

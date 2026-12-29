@@ -29,10 +29,10 @@ export default function LoginPage() {
             </span>
           </div>
           <h1 className="text-3xl font-bold tracking-tight text-white">
-            Minton<span className="text-violet-400">Log</span>
+            Minton <span className="text-violet-400">Log</span>
           </h1>
           <p className="mt-2 text-sm text-caption">
-            배드민턴 대회 기록을 한 곳에서
+            나만의 배드민턴 대회 기록
           </p>
         </div>
 

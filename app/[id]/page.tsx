@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     .select('name')
     .eq('id', id)
     .single()
-  return { title: data?.name ? `${data.name} — MintonLog` : 'MintonLog' }
+  return { title: data?.name ? `${data.name} — Minton Log` : 'Minton Log' }
 }
 
 export default async function TournamentDetailPage({ params }: Props) {
