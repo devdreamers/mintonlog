@@ -13,7 +13,8 @@ interface Summary {
   totalWins: number
   totalLosses: number
   winRate: number
-  best: string | null
+  podiumCount: number
+  podiumRate: number | null
 }
 
 interface Props {
@@ -159,18 +160,23 @@ export default function StatsClient({
           {[
             { label: '총 참가대회', value: `${summary.total}회` },
             { label: '총 경기수', value: `${summary.totalMatches}경기` },
-            { label: '전체 승률', value: `${summary.winRate}%` },
-            { label: '최고 결과', value: summary.best ?? '-' },
-          ].map(({ label, value }) => (
+            {
+              label: '전체 승률', value: `${summary.winRate}%`,
+              detail: `${summary.totalWins}승 ${summary.totalLosses}패`,
+            },
+            {
+              label: '입상률',
+              value: summary.podiumRate === null ? '—' : `${summary.podiumRate}%`,
+              detail: summary.total ? `${summary.total}회 중 ${summary.podiumCount}회 입상` : '참가 기록 없음',
+            },
+          ].map(({ label, value, detail }) => (
             <div key={label} className="rounded-xl bg-white/10 px-4 py-3">
               <p className="text-xs text-gray-400">{label}</p>
               <p className="mt-1 text-xl font-bold text-white">{value}</p>
+              {detail && <p className="mt-1 break-keep text-xs text-gray-300">{detail}</p>}
             </div>
           ))}
         </div>
-        <p className="mt-3 text-center text-xs text-gray-500">
-          {summary.totalWins}승 {summary.totalLosses}패
-        </p>
       </div>
 
       <FilterChips {...filters} />

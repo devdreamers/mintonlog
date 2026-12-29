@@ -1,3 +1,4 @@
+import { podiumStats } from '../stats'
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { Tournament, Match } from '@/types'
@@ -25,7 +26,7 @@ function games(name: string, id: string, outcomes: string): Match[] {
   }))
 }
 
-it('천적과 강한 상대는 승률보다 최근 대결일이 우선이며 1경기와 동률은 제외한다', () => {
+it('천적은 승률보다 최근 대결일이 우선이며 1경기와 동률은 제외한다', () => {
   const data = opponents([june, july], [
     ...games('가', 'a', 'LLLL'), ...games('나', 'b', 'WLL'),
     ...games('다', 'a', 'WWW'), ...games('라', 'b', 'LWW'),
@@ -33,9 +34,6 @@ it('천적과 강한 상대는 승률보다 최근 대결일이 우선이며 1�
   ])
   const ranks = rankings(data)
   expect(ranks.nemesis.map(o => o.name)).toEqual(['나', '가'])
-  expect(ranks.strong.map(o => o.name)).toEqual(['라', '다'])
-  expect(ranks.rivals[0].name).toBe('바')
-  expect(ranks.rivals.every(o => o.games.length >= 3)).toBe(true)
   expect(ranks.frequent).toHaveLength(5)
   expect(ranks.frequent[0].name).toBe('바')
 })
@@ -62,14 +60,23 @@ it('TOP 5 밖의 상대도 검색하여 최근 경기부터 확인할 수 있다
   expect(screen.getAllByRole('link').map(a => a.getAttribute('href'))).toEqual(['/b', '/a'])
 })
 
-it('6월과 7월을 구분하고 반기를 선택해 상세 대회 링크를 연다', () => {
-  render(<SeasonAnalysis entries={[june, july].map(t => ({ ...t, wins: 2, losses: 1 }))} />)
-  expect(screen.getByText('2026년 상반기')).toBeInTheDocument()
-  fireEvent.change(screen.getByLabelText('반기'), { target: { value: '하반기' } })
-  expect(screen.queryByText('2026년 상반기')).toBeNull()
-  fireEvent.click(screen.getByText('2026년 하반기'))
-  expect(screen.getByRole('link')).toHaveAttribute('href', '/b')
-  expect(screen.getByRole('link')).toHaveTextContent('여름 대회')
+it('상·하반기를 연도별로 합산하고 최신 대회부터 상세 링크를 보여준다', () => {
+  const entries = [
+    { ...june, id: 'c', date: '2025-12-31', wins: 0, losses: 1 },
+    { ...june, wins: 2, losses: 1 },
+    { ...july, wins: 1, losses: 0 },
+  ]
+  const { container } = render(<SeasonAnalysis entries={entries} />)
+  expect(screen.queryByRole('combobox')).toBeNull()
+  const cards = container.querySelectorAll('summary')
+  expect(cards).toHaveLength(2)
+  expect(cards[0]).toHaveTextContent('2026년')
+  expect(cards[0]).toHaveTextContent('대회 2회 · 4경기 · 3승 1패')
+  expect(cards[0]).toHaveTextContent('75%')
+  expect(cards[1]).toHaveTextContent('2025년')
+  fireEvent.click(cards[0])
+  expect(cards[0].parentElement).toHaveAttribute('open')
+  expect(Array.from(cards[0].parentElement!.querySelectorAll('a'), a => a.getAttribute('href'))).toEqual(['/b', '/a'])
 })
 
 it('분석 필터는 수상 여부를 무시하고 분석 화면에서 초기화된다', () => {
@@ -79,4 +86,22 @@ it('분석 필터는 수상 여부를 무시하고 분석 화면에서 초기화
   expect(screen.queryByText('수상')).toBeNull()
   fireEvent.click(screen.getByText('Total'))
   expect(push).toHaveBeenCalledWith('/stats', { scroll: false })
+})
+
+it('상대분석은 최다 대결 상대와 나의 천적 두 카드만 보여준다', () => {
+  const data = opponents([june], games('김민', 'a', 'LL'))
+  render(<OpponentAnalysis data={data} />)
+  expect(screen.getAllByRole('heading').map(h => h.textContent)).toEqual([
+    '최다 대결 상대 TOP 5', '나의 천적 TOP 5',
+  ])
+})
+
+it('입상률은 선택한 대회 중 공동 3위까지의 비율로 계산한다', () => {
+  const entries = [june, { ...july, placement: '8강' }, { ...june, placement: '공동3위' }]
+  const { selected } = selectTournaments(entries, { year: '2026', event: '혼복', scope: '지역' })
+  expect(podiumStats(selected.map(t => t.placement))).toEqual({ total: 2, podiumCount: 2, podiumRate: 100 })
+  expect(podiumStats(entries.map(t => t.placement)).podiumRate).toBe(67)
+  expect(podiumStats(['1위', '우승', '2위', '준우승', '3위', '공동3위', '4강', '예선']).podiumRate).toBe(75)
+  expect(podiumStats(['8강']).podiumRate).toBe(0)
+  expect(podiumStats([]).podiumRate).toBeNull()
 })

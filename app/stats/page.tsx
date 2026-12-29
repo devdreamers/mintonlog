@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { podiumStats } from '@/lib/stats'
 import { selectTournaments, type HistoryParams } from '@/lib/history'
 import { opponents } from '@/lib/opponents'
 import StatsClient from './StatsClient'
@@ -6,14 +7,6 @@ import type { Tournament, Match } from '@/types'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = { title: '분석 — MintonLog' }
-
-function bestPlacement(placements: string[]): string | null {
-  const order = ['우승', '1위', '준우승', '2위', '공동3위', '3위', '4강', '8강', '16강', '32강']
-  for (const p of order) {
-    if (placements.includes(p)) return p
-  }
-  return placements[0] ?? null
-}
 
 export default async function StatsPage({ searchParams }: { searchParams: Promise<HistoryParams> }) {
   const supabase = await createClient()
@@ -65,7 +58,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
   const totalWins = matches.filter((m) => m.result === 'win').length
   const totalLosses = matches.filter((m) => m.result === 'loss').length
   const winRate = matches.length > 0 ? Math.round((totalWins / matches.length) * 100) : 0
-  const best = bestPlacement(tournaments.map((t) => t.placement))
+  const podium = podiumStats(tournaments.map((t) => t.placement))
 
   // Avg score diff
   const scored = matches.filter((m) => m.scores?.[0])
@@ -120,7 +113,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
 
   return (
     <StatsClient
-      summary={{ total: tournaments.length, totalMatches: matches.length, totalWins, totalLosses, winRate, best }}
+      summary={{ ...podium, totalMatches: matches.length, totalWins, totalLosses, winRate }}
       chartData={chartData}
       avgScoreDiff={avgScoreDiff}
       eventBreakdown={eventBreakdown}

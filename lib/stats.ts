@@ -14,3 +14,10 @@ export function computeStats(placements: string[]): Stats {
     total: placements.length,
   }
 }
+
+export function podiumStats(placements: string[]) {
+  const { gold, silver, bronze, total } = computeStats(placements)
+  const podiumCount = gold + silver + bronze
+  const podiumRate = total ? Math.round(podiumCount * 100 / total) : null
+  return { total, podiumCount, podiumRate }
+}

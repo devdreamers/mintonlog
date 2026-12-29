@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { useState } from 'react'
 import type { Tournament } from '@/types'
 
 export type SeasonEntry = Pick<Tournament, 'id' | 'name' | 'date' | 'event' | 'scope' | 'placement'> & {
@@ -8,27 +7,16 @@ export type SeasonEntry = Pick<Tournament, 'id' | 'name' | 'date' | 'event' | 's
 }
 
 export default function SeasonAnalysis({ entries }: { entries: SeasonEntry[] }) {
-  const [half, setHalf] = useState('')
   const seasons = new Map<string, SeasonEntry[]>()
   for (const t of [...entries].sort((a, b) => b.date.localeCompare(a.date))) {
-    const period = Number(t.date.slice(5, 7)) <= 6 ? '상반기' : '하반기'
-    if (half && period !== half) continue
-    const key = t.date.slice(0, 4) + '년 ' + period
+    const key = t.date.slice(0, 4) + '년'
     if (!seasons.has(key)) seasons.set(key, [])
     seasons.get(key)!.push(t)
   }
   return (
     <section className="rounded-2xl bg-white p-4 shadow-sm">
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <h2 className="font-semibold text-gray-800">시즌별 출전 현황</h2>
-        <select aria-label="반기" value={half} onChange={e => setHalf(e.target.value)}
-          className="rounded-lg border border-gray-200 bg-white px-2 py-2 text-sm">
-          <option value="">전체 반기</option>
-          <option>상반기</option>
-          <option>하반기</option>
-        </select>
-      </div>
-      {!seasons.size && <p className="py-6 text-center text-sm text-gray-500">해당 시즌의 대회가 없어요.</p>}
+      <h2 className="mb-4 font-semibold text-gray-800">연도별 출전 현황</h2>
+      {!seasons.size && <p className="py-6 text-center text-sm text-gray-500">선택한 조건에 맞는 대회가 없어요.</p>}
       {Array.from(seasons, ([season, rows]) => {
         const wins = rows.reduce((sum, t) => sum + t.wins, 0)
         const losses = rows.reduce((sum, t) => sum + t.losses, 0)

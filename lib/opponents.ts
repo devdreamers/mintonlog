@@ -53,12 +53,8 @@ function recent(a: Opponent, b: Opponent) {
 
 export function rankings(all: Opponent[]) {
   const repeat = all.filter(o => o.games.length >= 2)
-  const distance = (o: Opponent) => Math.abs(o.wins / o.games.length - 0.5)
   return {
     frequent: [...all].sort((a, b) => b.games.length - a.games.length || recent(a, b)).slice(0, 5),
     nemesis: repeat.filter(o => o.wins < o.losses).sort(recent).slice(0, 5),
-    strong: repeat.filter(o => o.wins > o.losses).sort(recent).slice(0, 5),
-    rivals: all.filter(o => o.games.length >= 3)
-      .sort((a, b) => distance(a) - distance(b) || recent(a, b)).slice(0, 5),
   }
 }

@@ -41,10 +41,8 @@ export default function OpponentAnalysis({ data }: { data: Opponent[] }) {
     .sort((a, b) => b.lastDate.localeCompare(a.lastDate))
   const ranks = rankings(data)
   const sections = [
-    { title: '최다 대결 상대', hint: '대결 횟수가 많은 순', rows: ranks.frequent },
+    { title: '최다 대결 상대', hint: '대결 횟수순 · 동률이면 최근 대결순', rows: ranks.frequent },
     { title: '나의 천적', hint: '2경기 이상 · 내 승률 50% 미만 · 최근 대결순', rows: ranks.nemesis },
-    { title: '내가 강한 상대', hint: '2경기 이상 · 내 승률 50% 초과 · 최근 대결순', rows: ranks.strong },
-    { title: '라이벌', hint: '3경기 이상 · 내 승률이 50%에 가까운 순', rows: ranks.rivals },
   ]
   if (!data.length) return <p className="py-6 text-center text-sm text-gray-500">선택한 조건에 상대 기록이 없어요.</p>
   return (
