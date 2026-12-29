@@ -10,10 +10,11 @@ import { filterQuery, history, type HistoryItem, type HistoryParams } from '@/li
 type Props = {
   items: HistoryItem[]
   params: HistoryParams
+  localFilters?: boolean
   shared?: { path: string; locked: boolean; matches: SharedMatch[] }
 }
 
-export default function HistoryView({ items, params, shared }: Props) {
+export default function HistoryView({ items, params, localFilters, shared }: Props) {
   const { visible, filters, stats, title } = history(items, params)
   const byTournament = new Map<string, SharedMatch[]>()
   for (const match of shared?.matches ?? []) {
@@ -41,7 +42,7 @@ export default function HistoryView({ items, params, shared }: Props) {
           {[filters.year && filters.year + '년', filters.event, filters.scope, filters.award && '수상'].filter(Boolean).join(' · ')}
           <span className="ml-2 text-xs font-normal text-muted">공유 조건 고정</span>
         </div>
-      ) : <FilterChips {...filters} sharedPath={shared?.path} />}
+      ) : <FilterChips {...filters} localFilters={localFilters} sharedPath={shared?.path} />}
       <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between border-b border-divider bg-surface px-4 py-1">
         <span className="text-xs font-medium text-muted">{filters.award ? '수상 이력' : '대회 이력'} {visible.length}건</span>
         {shared ? (
@@ -49,6 +50,7 @@ export default function HistoryView({ items, params, shared }: Props) {
         ) : (
           <div className="ml-auto flex max-w-full items-start justify-end gap-1">
             <Link
+              prefetch={false}
               href={statsQuery ? '/stats?' + statsQuery : '/stats'}
               className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-accent transition-colors hover:bg-accent-panel"
             >

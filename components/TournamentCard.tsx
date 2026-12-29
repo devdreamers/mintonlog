@@ -43,7 +43,7 @@ export default function TournamentCard({ tournament, readOnly }: Props) {
   )
   if (readOnly) return card
   return (
-    <Link href={`/${tournament.id}`} aria-label={[tournament.scope, tournament.name].filter(Boolean).join(' ')}>
+    <Link prefetch={false} href={`/${tournament.id}`} aria-label={[tournament.scope, tournament.name].filter(Boolean).join(' ')}>
       {card}
     </Link>
   )

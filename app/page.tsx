@@ -1,34 +1,18 @@
-// app/page.tsx
 import { createClient } from '@/lib/supabase/server'
-import HistoryView from '@/components/HistoryView'
+import { allRows } from '@/lib/allRows'
+import type { HistoryItem } from '@/lib/history'
+import PersonalHistory from '@/components/PersonalHistory'
 import FAB from '@/components/FAB'
-import type { Tournament } from '@/types'
 
-import type { HistoryParams } from '@/lib/history'
-
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<HistoryParams>
-}) {
+export default async function HomePage() {
   const supabase = await createClient()
-  const items: Tournament[] = []
-  // Supabase limits the number of rows returned in a single request.
-  const pageSize = 1000
-  while (true) {
-    const { data, error } = await supabase.from('tournaments')
-      .select('*')
-      .order('date', { ascending: false })
-      .order('id')
-      .range(items.length, items.length + pageSize - 1)
-    if (error) throw error
-    items.push(...data)
-    if (data.length < pageSize) break
-  }
+  const items = await allRows<HistoryItem>((from, to) => supabase.from('tournaments')
+    .select('id,name,date,event,scope,category,placement,venue')
+    .order('date', { ascending: false }).order('id').range(from, to))
 
   return (
     <main>
-      <HistoryView items={items} params={await searchParams} />
+      <PersonalHistory items={items} />
       <FAB />
     </main>
   )

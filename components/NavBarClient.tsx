@@ -27,7 +27,7 @@ export default function NavBarClient({ name, accountId, providers }: Props) {
 
   return (
     <nav aria-label="Main navigation" className="flex h-13 items-center justify-between gap-2 bg-header px-3 sm:px-5">
-      <Link href={pathname === '/stats' ? '/' + query : '/'} className="shrink-0 text-lg font-bold text-white tracking-tight">
+      <Link prefetch={false} href={pathname === '/stats' ? '/' + query : '/'} className="shrink-0 text-lg font-bold text-white tracking-tight">
         Minton <span className="text-violet-400">Log</span>
       </Link>
       {name && accountId ? (

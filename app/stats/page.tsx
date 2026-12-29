@@ -1,50 +1,20 @@
-import { partners } from '@/lib/partners'
 import { createClient } from '@/lib/supabase/server'
-import { matchAnalysis } from '@/lib/matchAnalysis'
-import { selectTournaments, type HistoryParams } from '@/lib/history'
-import { opponents } from '@/lib/opponents'
-import StatsClient from './StatsClient'
-import type { Tournament, Match } from '@/types'
+import { allRows } from '@/lib/allRows'
+import PersonalStats, { type StatsTournament, type StatsMatch } from './PersonalStats'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = { title: '분석 — Minton Log' }
 
-export default async function StatsPage({ searchParams }: { searchParams: Promise<HistoryParams> }) {
+export default async function StatsPage() {
   const supabase = await createClient()
-  const all: Tournament[] = []
-  const pageSize = 1000
-  while (true) {
-    const { data, error } = await supabase.from('tournaments').select('*')
-      .order('date').order('id').range(all.length, all.length + pageSize - 1)
-    if (error) throw error
-    all.push(...data)
-    if (data.length < pageSize) break
-  }
-  const { selected: tournaments, filters, label } = selectTournaments(all, await searchParams)
-
-  // Limit URL length and page through all matches for the selected tournaments.
-  const matches: Match[] = []
-  for (let i = 0; i < tournaments.length; i += 100) {
-    const ids = tournaments.slice(i, i + 100).map(t => t.id)
-    for (let start = 0; ; start += pageSize) {
-      const { data, error } = await supabase.from('matches').select('*')
-        .in('tournament_id', ids).order('id').range(start, start + pageSize - 1)
-      if (error) throw error
-      matches.push(...data)
-      if (data.length < pageSize) break
-    }
-  }
-
-  const { tStats, analysis } = matchAnalysis(tournaments, matches, { yearly: !filters.year })
-
-  return (
-    <StatsClient
-      {...analysis}
-      partnerStats={partners(tStats)}
-      filters={filters}
-      label={label}
-      opponentStats={opponents(tournaments, matches)}
-      seasonStats={tStats}
-    />
-  )
+  // Both queries run as the signed-in user under the owner policies in migration 004.
+  const [tournaments, matches] = await Promise.all([
+    allRows<StatsTournament>((from, to) => supabase.from('tournaments')
+      .select('id,name,date,event,scope,category,placement,venue,partner')
+      .order('date').order('id').range(from, to)),
+    allRows<StatsMatch>((from, to) => supabase.from('matches')
+      .select('id,tournament_id,round,result,scores,opponent1,opponent2,opponent_team')
+      .order('id').range(from, to)),
+  ])
+  return <PersonalStats tournaments={tournaments} matches={matches} />
 }

@@ -23,6 +23,7 @@ interface Summary {
 }
 
 interface Props {
+  localFilters?: boolean
   shared?: { tab: SharedTab; title: string; path: string; locked: boolean; topPartners: ReturnType<typeof luckyPartners> }
   summary: Summary
   chartData: Trend
@@ -117,7 +118,7 @@ type Tab = (typeof TABS)[number]
 // ── Main component ─────────────────────────────────────────────────────────
 export default function StatsClient({
   summary, chartData, avgScoreDiff, closeMatches, eventBreakdown,
-  venueStats, partnerStats, opponentStats, seasonStats, filters, label, shared,
+  venueStats, partnerStats, opponentStats, seasonStats, filters, label, localFilters, shared,
 }: Props) {
   const [activeTab, setTab] = useState<Tab>('경기분석')
   const tab = shared?.tab ?? activeTab
@@ -163,7 +164,7 @@ export default function StatsClient({
         <p className="bg-surface px-5 py-3 text-sm font-semibold text-accent">
           {label} <span className="ml-2 text-xs font-normal text-muted">공유 조건 고정</span>
         </p>
-      ) : <FilterChips {...filters} sharedPath={shared?.path} />}
+      ) : <FilterChips {...filters} localFilters={localFilters} sharedPath={shared?.path} />}
 
       {/* ── Tabs ── */}
       {!shared && (

@@ -10,6 +10,7 @@ interface Props {
   scope: string
   award?: boolean
   sharedPath?: string
+  localFilters?: boolean
 }
 
 function tab(active: boolean) {
@@ -18,18 +19,23 @@ function tab(active: boolean) {
   }`
 }
 
-export default function FilterChips({ years, year, event, scope, award, sharedPath }: Props) {
+export default function FilterChips({ years, year, event, scope, award, sharedPath, localFilters }: Props) {
   const router = useRouter()
 
   const analysis = award === undefined
   const path = sharedPath ?? (analysis ? '/stats' : '/')
   const isTotal = !year && !event && !scope && !award
 
+  function navigate(url: string) {
+    if (localFilters && !sharedPath) window.history.pushState(null, '', url)
+    else router.push(url, { scroll: false })
+  }
+
   function change(key: string, value: string) {
     const params = filterQuery({ year, event, scope, award })
     if (value) params.set(key, value)
     else params.delete(key)
-    router.push(params.size ? path + '?' + params : path, { scroll: false })
+    navigate(params.size ? path + '?' + params : path)
   }
 
   const dropdowns = [
@@ -43,7 +49,7 @@ export default function FilterChips({ years, year, event, scope, award, sharedPa
       <div role="group" aria-label={analysis ? '분석 필터' : '대회 이력 필터'}
         className={`grid gap-1 rounded-xl bg-soft p-1 ${analysis ? 'grid-cols-4' : 'grid-cols-5'}`}>
         <button type="button" aria-pressed={isTotal}
-          className={tab(isTotal)} onClick={() => router.push(path, { scroll: false })}>
+          className={tab(isTotal)} onClick={() => navigate(path)}>
           Total
         </button>
         {dropdowns.map(({ key, label, value, options }) => (
