@@ -197,14 +197,14 @@ export default function StatsClient({
         {tab === '경기분석' && (
           <>
             <div className="rounded-2xl bg-surface p-4 shadow-sm">
-              <h2 className="font-semibold text-strong">대회별 경기력 추이</h2>
+              <h2 className="font-semibold text-strong">{filters.year ? '대회별' : '연도별'} 경기력 추이</h2>
               <div className="mb-3 mt-1 flex flex-wrap items-center justify-between gap-1 text-xs text-muted">
-                <span>{chartData.length ? '최근 ' + chartData.length + '개 대회' : '점수 기록 기준'}</span>
+                <span>{filters.year && chartData.length ? '최근 ' + chartData.length + '개 대회' : '점수 기록 기준'}</span>
                 <span>전체 평균 득점차 <strong className={avgScoreDiff !== null && avgScoreDiff < 0 ? 'text-loss' : 'text-accent'}>
                   {avgScoreDiff === null ? '—' : signed(avgScoreDiff) + '점'}
                 </strong></span>
               </div>
-              <PerformanceChart key={query ?? label} data={chartData} />
+              <PerformanceChart key={query ?? label} data={chartData} yearly={!filters.year} />
             </div>
 
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3">

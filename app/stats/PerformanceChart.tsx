@@ -7,7 +7,7 @@ export function signed(value: number) {
   return (value > 0 ? '+' : '') + value.toFixed(1)
 }
 
-export default function PerformanceChart({ data }: { data: Trend }) {
+export default function PerformanceChart({ data, yearly }: { data: Trend; yearly: boolean }) {
   const [active, setActive] = useState<number | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const tipId = useId()
@@ -29,6 +29,7 @@ export default function PerformanceChart({ data }: { data: Trend }) {
 
   if (!data.length) return <p className="py-6 text-center text-sm text-muted">점수가 기록된 경기가 없어요.</p>
 
+  const scrollable = yearly && data.length > 6
   const values = data.map(d => d.value)
   const step = Math.max(1, Math.ceil(Math.max(...values.map(Math.abs)) / 3))
   const high = Math.max(1, Math.ceil(Math.max(...values) / step))
@@ -54,8 +55,10 @@ export default function PerformanceChart({ data }: { data: Trend }) {
           <span className="h-0.5 w-4 bg-teal-500" />승률 (%)
         </span>
       </div>
-      <div className="relative">
-        <svg viewBox="0 0 320 198" className="w-full" aria-label="대회별 평균 득점차와 승률" role="img">
+      <div className={scrollable ? 'relative overflow-x-auto' : 'relative'}>
+        <svg viewBox="0 0 320 198" className="w-full"
+          style={scrollable ? { minWidth: data.length * 52 } : undefined}
+          aria-label={(yearly ? '연도별' : '대회별') + ' 평균 득점차와 승률'} role="img">
           {ticks.map(v => (
             <g key={v}>
               <line x1="24" x2="284" y1={y(v)} y2={y(v)} stroke={v ? 'var(--color-line)' : 'var(--color-muted)'} />

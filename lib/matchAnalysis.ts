@@ -5,7 +5,11 @@ import type { Match, Tournament } from '@/types'
 export type Score = Pick<Match, 'tournament_id' | 'result' | 'scores'>
 
 // Tournaments must be ordered by date, then id, oldest first.
-export function matchAnalysis(tournaments: (HistoryItem & Partial<Pick<Tournament, 'partner'>>)[], matches: Score[], includeDetails = true) {
+export function matchAnalysis(
+  tournaments: (HistoryItem & Partial<Pick<Tournament, 'partner'>>)[],
+  matches: Score[],
+  { yearly = false, includeDetails = true }: { yearly?: boolean; includeDetails?: boolean } = {},
+) {
   // Group matches by tournament
   const byTid: Record<string, Score[]> = Object.create(null)
   for (const m of matches) {
@@ -34,6 +38,7 @@ export function matchAnalysis(tournaments: (HistoryItem & Partial<Pick<Tournamen
 
   // Each scored match has equal weight, even when it contains multiple games.
   let totalDiff = 0, scored = 0, closeWins = 0, closeLosses = 0
+  const years = new Map<string, { diff: number; scored: number; wins: number; total: number }>()
   const trend = []
   for (const t of tStats) {
     let diffSum = 0, count = 0
@@ -53,9 +58,19 @@ export function matchAnalysis(tournaments: (HistoryItem & Partial<Pick<Tournamen
         else closeLosses++
       }
     }
-    if (!count) continue
     totalDiff += diffSum
     scored += count
+    if (yearly) {
+      const year = t.date.slice(0, 4)
+      const stats = years.get(year) ?? { diff: 0, scored: 0, wins: 0, total: 0 }
+      stats.diff += diffSum
+      stats.scored += count
+      stats.wins += t.wins
+      stats.total += t.total
+      years.set(year, stats)
+      continue
+    }
+    if (!count) continue
     trend.push({
       label: t.date.slice(5).replace('-', '/'), value: +(diffSum / count).toFixed(1),
       winRate: t.winRate!,
@@ -65,7 +80,14 @@ export function matchAnalysis(tournaments: (HistoryItem & Partial<Pick<Tournamen
       } : null,
     })
   }
-  const chartData = trend.slice(-6)
+  const chartData = yearly
+    ? Array.from(years)
+      .filter(([, stats]) => stats.scored > 0)
+      .map(([label, stats]) => ({
+        label, value: +(stats.diff / stats.scored).toFixed(1),
+        winRate: Math.round(100 * stats.wins / stats.total), details: null,
+      }))
+    : trend.slice(-6)
   const avgScoreDiff = scored ? +(totalDiff / scored).toFixed(1) : null
   const closeTotal = closeWins + closeLosses
   const closeMatches = {

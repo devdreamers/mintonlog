@@ -35,7 +35,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
     }
   }
 
-  const { tStats, analysis } = matchAnalysis(tournaments, matches)
+  const { tStats, analysis } = matchAnalysis(tournaments, matches, { yearly: !filters.year })
 
   return (
     <StatsClient

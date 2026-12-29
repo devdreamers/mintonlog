@@ -58,3 +58,12 @@ it('승리한 단판은 점수 좌우가 바뀌어도 양수이고 승률은 점
   expect(analysis.chartData[0]).toMatchObject({ value: 3, winRate: 50 })
   expect(analysis.closeMatches.rate).toBe(100)
 })
+
+it('연도별 추이는 모든 연도를 유지하고 경기 수로 집계하며 대회 상세를 생략한다', () => {
+  const rows = entries.map((t, i) => ({ ...t, date: Math.min(2025, 2019 + i) + '-01-01' }))
+  const games = rows.map((_, i) => match(i, 6))
+  games.push(match(7, -3), { ...match(7, -5), scores: [] })
+  const { chartData } = matchAnalysis(rows, games, { yearly: true }).analysis
+  expect(chartData.map(p => p.label)).toEqual(['2019', '2020', '2021', '2022', '2023', '2024', '2025'])
+  expect(chartData[6]).toEqual({ label: '2025', value: 3, winRate: 50, details: null })
+})
