@@ -4,18 +4,16 @@ import { createClient } from '@/lib/supabase/server'
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
-  const error = searchParams.get('error')
-
-  if (error) {
-    return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(error)}`)
-  }
-
-  if (code) {
-    const supabase = await createClient()
-    await supabase.auth.exchangeCodeForSession(code)
-  }
-
+  const retry = new URL('/login', origin)
+  retry.searchParams.set('error', 'oauth')
   const next = searchParams.get('next') ?? '/'
-  const safeNext = next.startsWith('/') ? next : '/'
+  const safeNext = next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : '/'
+  if (safeNext !== '/') retry.searchParams.set('next', safeNext)
+
+  if (!code || searchParams.has('error')) return NextResponse.redirect(retry)
+
+  const supabase = await createClient()
+  const { error } = await supabase.auth.exchangeCodeForSession(code)
+  if (error) return NextResponse.redirect(retry)
   return NextResponse.redirect(`${origin}${safeNext}`)
 }
