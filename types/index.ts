@@ -1,5 +1,8 @@
 // types/index.ts
+export type TournamentScope = '전국' | '지역'
+
 export interface Tournament {
+  scope: TournamentScope | null
   id: string
   created_at: string
   name: string
@@ -41,6 +44,7 @@ export interface ParsedMatch {
 }
 
 export interface ParseResult {
+  scope?: TournamentScope | null
   name: string | null
   date: string | null
   event: string | null

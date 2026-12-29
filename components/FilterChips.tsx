@@ -1,69 +1,63 @@
 'use client'
 
-import { Suspense } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 
 interface Props {
   years: string[]
-  events: string[]
-  categories: string[]
+  year: string
+  event: string
+  award: boolean
 }
 
-function FilterChipsInner({ years, events }: Props) {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const activeYear = searchParams.get('year') ?? ''
-  const activeEvent = searchParams.get('event') ?? ''
+function tab(active: boolean) {
+  return `relative flex h-10 min-w-0 items-center justify-center rounded-lg text-sm font-semibold transition-colors focus-within:ring-2 focus-within:ring-violet-400 ${
+    active ? 'bg-violet-600 text-white shadow-sm' : 'text-gray-600 hover:bg-white'
+  }`
+}
 
-  function setFilter(key: 'year' | 'event', value: string) {
-    const params = new URLSearchParams(searchParams.toString())
-    if (params.get(key) === value) {
-      params.delete(key)
-    } else {
-      params.set(key, value)
-    }
-    router.push(`/?${params.toString()}`)
+export default function FilterChips({ years, year, event, award }: Props) {
+  const router = useRouter()
+
+  function change(key: string, value: string) {
+    const params = new URLSearchParams()
+    if (year) params.set('year', year)
+    if (event) params.set('event', event)
+    if (award) params.set('award', '1')
+    if (value) params.set(key, value)
+    else params.delete(key)
+    router.push(params.size ? '/?' + params : '/', { scroll: false })
   }
 
-  // Filter out 'award' from events prop to prevent duplication with the hardcoded chip
-  const safeEvents = events.filter((e) => e !== 'award')
-
-  const chips = [
-    ...years.map((y) => ({ label: y, key: 'year' as const, value: y })),
-    ...safeEvents.map((e) => ({ label: e, key: 'event' as const, value: e })),
-    { label: '수상만', key: 'event' as const, value: 'award' },
+  const dropdowns = [
+    { key: 'year', label: '연도', value: year, options: years },
+    { key: 'event', label: '종목', value: event, options: ['혼복', '여복', '남복'] },
   ]
 
   return (
-    <div className="flex gap-2 overflow-x-auto border-b border-gray-200 bg-white px-5 py-3 scrollbar-none">
-      {chips.map(({ label, key, value }) => {
-        const isActive =
-          (key === 'year' && activeYear === value) ||
-          (key === 'event' && activeEvent === value)
-        return (
-          <button
-            type="button"
-            key={`${key}-${value}`}
-            onClick={() => setFilter(key, value)}
-            aria-pressed={isActive}
-            className={`shrink-0 rounded-full border px-3.5 py-1 text-sm transition-colors ${
-              isActive
-                ? 'border-violet-600 bg-violet-600 text-white'
-                : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
-            }`}
-          >
-            {label}
-          </button>
-        )
-      })}
+    <div className="bg-white px-4 pt-3">
+      <div role="group" aria-label="대회 이력 필터" className="grid grid-cols-4 gap-1 rounded-xl bg-gray-100 p-1">
+        <button type="button" aria-pressed={!year && !event && !award}
+          className={tab(!year && !event && !award)} onClick={() => router.push('/', { scroll: false })}>
+          Total
+        </button>
+        {dropdowns.map(({ key, label, value, options }) => (
+          <label key={key} className={tab(!!value)}>
+            {value || label}
+            <svg aria-hidden="true" className="ml-1 size-3" viewBox="0 0 12 12" fill="none">
+              <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+            <select aria-label={label} value={value} onChange={e => change(key, e.target.value)}
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
+              <option value="">전체 {label}</option>
+              {options.map(option => <option key={option} value={option}>{option}</option>)}
+            </select>
+          </label>
+        ))}
+        <button type="button" className={tab(award)} aria-pressed={award}
+          onClick={() => change('award', award ? '' : '1')}>
+          수상
+        </button>
+      </div>
     </div>
-  )
-}
-
-export default function FilterChips(props: Props) {
-  return (
-    <Suspense fallback={<div className="h-11 border-b border-gray-200 bg-white" />}>
-      <FilterChipsInner {...props} />
-    </Suspense>
   )
 }

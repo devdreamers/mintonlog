@@ -20,11 +20,20 @@ export default function TournamentCard({ tournament }: Props) {
     .join(' · ')
 
   return (
-    <Link href={`/${tournament.id}`} aria-label={tournament.name}>
+    <Link href={`/${tournament.id}`} aria-label={[tournament.scope, tournament.name].filter(Boolean).join(' ')}>
       <div className="flex items-center gap-3 rounded-xl bg-white p-4 shadow-sm hover:shadow-md transition-shadow">
         <MedalBadge placement={tournament.placement} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-gray-900">{tournament.name}</p>
+          <div className="flex items-center gap-1.5">
+            {tournament.scope && (
+              <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold ${
+                tournament.scope === '전국' ? 'bg-violet-100 text-violet-700' : 'bg-teal-50 text-teal-700'
+              }`}>
+                {tournament.scope}
+              </span>
+            )}
+            <p className="truncate font-semibold text-gray-900">{tournament.name}</p>
+          </div>
           <p className="truncate text-xs text-gray-500">{meta}</p>
         </div>
         <span className={`shrink-0 text-sm ${placementColor(tournament.placement)}`}>

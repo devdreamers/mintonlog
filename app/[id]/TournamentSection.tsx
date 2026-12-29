@@ -3,10 +3,12 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import ScopeField from '@/components/ScopeField'
 import MedalBadge from '@/components/MedalBadge'
 import type { Tournament } from '@/types'
 
 interface EditState {
+  scope: Tournament['scope']
   name: string
   date: string
   event: string
@@ -25,10 +27,11 @@ interface Props {
 
 function toEditState(t: Tournament): EditState {
   return {
+    scope: t.scope ?? null,
     name: t.name,
     date: t.date,
     event: t.event,
-    category: t.category,
+    category: t.category ?? '',
     placement: t.placement,
     venue: t.venue ?? '',
     partner: t.partner ?? '',
@@ -58,7 +61,7 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
     router.refresh()
   }
 
-  const meta = [tournament.event, tournament.category, tournament.venue]
+  const meta = [tournament.scope, tournament.event, tournament.category, tournament.venue]
     .filter(Boolean)
     .join(' · ')
 
@@ -74,6 +77,7 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
     const { error: err } = await supabase
       .from('tournaments')
       .update({
+        ...(edit.scope !== (tournament.scope ?? null) ? { scope: edit.scope } : {}),
         name: edit.name.trim(),
         date: edit.date,
         event: edit.event,
@@ -118,6 +122,8 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
             required
             className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none"
           />
+
+          <ScopeField initial={edit.scope} onChange={scope => setEdit({ ...edit, scope })} />
 
           {/* 날짜 + 종목 */}
           <div className="grid grid-cols-2 gap-2">

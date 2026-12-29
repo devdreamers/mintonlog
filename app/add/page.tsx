@@ -84,17 +84,17 @@ export default function AddPage() {
       fd.append('file', selectedFile)
       const res = await fetch('/api/parse', { method: 'POST', body: fd })
 
-      if (res.ok) {
-        const data = await res.json()
-        setParsed(data)
-      } else if (res.status === 422) {
+      if (res.redirected || res.status === 401) {
         setParsed(EMPTY_PARSE)
-      } else if (res.status === 413) {
-        setParsed(EMPTY_PARSE)
-        setError('파일이 너무 커요. 10MB 이하로 올려주세요.')
+        setError('로그인이 만료됐어요. 다시 로그인해주세요.')
+      } else if (res.ok) {
+        setParsed(await res.json())
       } else {
         setParsed(EMPTY_PARSE)
-        setError('AI 파싱에 실패했어요. 직접 입력해주세요.')
+        const body = await res.json().catch(() => null)
+        if (res.status === 413) setError('파일이 너무 커요. 10MB 이하로 올려주세요.')
+        else if (res.status === 415) setError('JPEG, PNG, GIF, WebP 이미지를 올려주세요.')
+        else setError(body?.error || 'AI 파싱에 실패했어요. 직접 입력해주세요.')
       }
     } catch {
       setParsed(EMPTY_PARSE)
@@ -197,10 +197,10 @@ export default function AddPage() {
         {step === 'confirm' && (isManual || (file && previewUrl)) && (
           <div>
             <h1 className="mb-2 text-lg font-bold text-gray-900">
-              {isManual ? '대회 정보 입력' : '파싱 결과 확인'}
+              {isManual || error ? '대회 정보 입력' : '파싱 결과 확인'}
             </h1>
             {error && (
-              <div className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700">
+              <div role="alert" className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700">
                 {error}
               </div>
             )}
@@ -209,11 +209,11 @@ export default function AddPage() {
               screenshotPreviewUrl={previewUrl}
               action={saveTournament}
               file={file}
-              isManual={isManual}
+              isManual={isManual || !!error}
             />
             <button
               type="button"
-              onClick={isManual ? backToChoose : backToChoose}
+              onClick={backToChoose}
               className="mt-3 w-full rounded-xl border border-gray-300 py-3 text-sm text-gray-600 hover:bg-gray-50 transition-colors"
             >
               뒤로

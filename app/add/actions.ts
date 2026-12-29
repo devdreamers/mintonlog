@@ -18,6 +18,8 @@ export async function saveTournament(formData: FormData) {
   if (!user) redirect('/login')
 
   const file = formData.get('file') as File | null
+  const scope = formData.get('scope')
+  if (scope && scope !== '전국' && scope !== '지역') throw new Error('대회 구분을 확인해주세요.')
   const name = formData.get('name') as string
   const date = formData.get('date') as string
   const event = formData.get('event') as string
@@ -66,7 +68,7 @@ export async function saveTournament(formData: FormData) {
 
   const { data: tournament, error } = await supabase
     .from('tournaments')
-    .insert({ name, date, event, category, placement, venue, partner, screenshot_url, user_id: user.id })
+    .insert({ ...(scope ? { scope } : {}), name, date, event, category, placement, venue, partner, screenshot_url, user_id: user.id })
     .select()
     .single()
 

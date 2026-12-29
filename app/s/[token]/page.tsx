@@ -75,7 +75,7 @@ export default async function SharedPage({
                   const ms = byTid[t.id] ?? []
                   const wins = ms.filter((m) => m.result === 'win').length
                   const losses = ms.filter((m) => m.result === 'loss').length
-                  const meta = [t.event, t.category, t.venue].filter(Boolean).join(' · ')
+                  const meta = [t.scope, t.event, t.category, t.venue].filter(Boolean).join(' · ')
                   return (
                     <div key={t.id} className="rounded-xl bg-white shadow-sm overflow-hidden">
                       {/* Tournament header */}

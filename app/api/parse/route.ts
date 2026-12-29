@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { callClaudeVision } from '@/lib/parse'
+import { ParseError, parseScreenshot } from '@/lib/parse'
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient()
@@ -40,14 +40,17 @@ export async function POST(request: NextRequest) {
   const bytes = await file.arrayBuffer()
   const base64 = Buffer.from(bytes).toString('base64')
 
-  const result = await callClaudeVision(base64, file.type)
-
-  if (!result) {
-    return NextResponse.json(
-      { error: 'Could not parse image. Please fill in manually.' },
-      { status: 422 }
-    )
+  try {
+    const result = await parseScreenshot(base64, file.type)
+    if (!result) {
+      return NextResponse.json(
+        { error: '대회 정보를 찾지 못했어요. 결과가 선명하게 보이는 스크린샷을 올려주세요.' },
+        { status: 422 }
+      )
+    }
+    return NextResponse.json(result)
+  } catch (error) {
+    if (!(error instanceof ParseError)) throw error
+    return NextResponse.json({ error: error.message }, { status: error.status })
   }
-
-  return NextResponse.json(result)
 }

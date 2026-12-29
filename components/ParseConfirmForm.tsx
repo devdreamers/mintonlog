@@ -1,6 +1,7 @@
 // components/ParseConfirmForm.tsx
 'use client'
 
+import ScopeField from './ScopeField'
 import type { ParseResult, ParsedMatch } from '@/types'
 import type { ReactNode } from 'react'
 import { useTransition, useState } from 'react'
@@ -83,9 +84,11 @@ export default function ParseConfirmForm({
             alt="업로드한 스크린샷"
             className="max-h-48 w-full object-contain bg-gray-100"
           />
-          <p className="bg-white px-3 py-2 text-xs text-green-600">
-            ● AI가 아래 정보를 읽어왔어요. 틀린 부분은 수정해주세요.
-          </p>
+          {!isManual && (
+            <p className="bg-white px-3 py-2 text-xs text-green-600">
+              ● AI가 아래 정보를 읽어왔어요. 틀린 부분은 수정해주세요.
+            </p>
+          )}
         </div>
       )}
 
@@ -102,6 +105,8 @@ export default function ParseConfirmForm({
         />
         {hint(confidence.name)}
       </div>
+
+      <ScopeField initial={parsed.scope} />
 
       {/* 날짜 */}
       <div>

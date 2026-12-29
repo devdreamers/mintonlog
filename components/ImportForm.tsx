@@ -16,21 +16,28 @@ export default function ImportForm({ payload }: Props) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  const meta = [payload.e, payload.c, payload.v].filter(Boolean).join(' · ')
+  const meta = [payload.scope, payload.e, payload.c, payload.v].filter(Boolean).join(' · ')
 
   async function handleSave() {
     setSaving(true)
     setError('')
     const supabase = createClient()
 
-    // Insert tournament
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      setError('다시 로그인해주세요.')
+      setSaving(false)
+      return
+    }
     const { data: t, error: tErr } = await supabase
       .from('tournaments')
       .insert({
+        user_id: user.id,
+        ...(payload.scope ? { scope: payload.scope } : {}),
         name: payload.n,
         date: payload.d,
         event: payload.e,
-        category: payload.c || null,
+        category: payload.c || '',
         placement: payload.p,
         venue: payload.v || null,
         partner: partner.trim() || null,

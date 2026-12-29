@@ -1,6 +1,7 @@
-import type { Match } from '@/types'
+import type { Match, TournamentScope } from '@/types'
 
 export interface ImportPayload {
+  scope?: TournamentScope | null
   n: string   // name
   d: string   // date
   e: string   // event
@@ -30,7 +31,9 @@ export function decodeImportPayload(encoded: string): ImportPayload | null {
   try {
     const padded = encoded.replace(/-/g, '+').replace(/_/g, '/')
     const json = Buffer.from(padded, 'base64').toString('utf-8')
-    return JSON.parse(json) as ImportPayload
+    const payload = JSON.parse(json) as ImportPayload
+    if (payload.scope != null && payload.scope !== '전국' && payload.scope !== '지역') return null
+    return payload
   } catch {
     return null
   }

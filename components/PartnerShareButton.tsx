@@ -14,6 +14,7 @@ export default function PartnerShareButton({ tournament, matches }: Props) {
 
   function handleShare() {
     const payload = {
+      scope: tournament.scope,
       n: tournament.name,
       d: tournament.date,
       e: tournament.event,
