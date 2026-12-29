@@ -1,3 +1,4 @@
+import { restoreBackup } from '@/app/preview/PreviewBackup'
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextRequest } from 'next/server'
@@ -67,4 +68,39 @@ it('빈 계정에서 직접 입력하고 다시 방문하면 기록과 분석이
   fireEvent.click(screen.getByText('기록 초기화'))
   expect(localStorage.getItem(storageKey)).toBeNull()
   expect(localStorage.getItem('other')).toBe('keep')
+})
+
+it('이력은 최신순, 연도별 추이와 선택 연도의 최근 6개 대회는 과거부터 표시한다', () => {
+  const dates = ['2026-07-01', '2024-01-01', '2019-01-01', '2025-01-01',
+    '2026-06-01', '2026-05-01', '2026-04-01', '2026-03-01', '2026-02-01', '2026-01-01']
+  const rows = dates.map(date => ({
+    id: date, name: date, date, scope: null, event: '혼복', category: 'D', placement: '1위',
+    venue: null, partner: null,
+    matches: [{ round: '결승', result: 'win', opponent1: '', opponent2: '', score_us: 25, score_them: 19 }],
+  }))
+  const raw = JSON.stringify(rows)
+  localStorage.setItem(storageKey, raw)
+  expect(readRecords(raw)[0].date).toBe('2026-07-01')
+  const view = render(<PreviewAccount view="stats" />)
+  function labels() {
+    const chart = screen.getByRole('img', { name: /평균 득점차와 승률/ })
+    return Array.from(chart.querySelectorAll('text'), t => t.textContent).filter(t => /^(\d{4}|\d\d\/\d\d)$/.test(t ?? ''))
+  }
+  expect(labels()).toEqual(['2019', '2024', '2025', '2026'])
+  history.replaceState(null, '', '/preview/stats?year=2026&event=혼복')
+  view.rerender(<PreviewAccount view="stats" />)
+  expect(labels()).toEqual(['02/01', '03/01', '04/01', '05/01', '06/01', '07/01'])
+  expect(localStorage.getItem(storageKey)).toBe(raw)
+})
+
+it('백업 복원은 기존 기록을 덮어쓰지 않는다', () => {
+  const row = {
+    id: crypto.randomUUID(), name: '테스트', date: '2025-05-05', event: '남복', placement: '1위',
+    scope: null, category: 'D', venue: null, partner: null, matches: [],
+  }
+  const raw = JSON.stringify([row])
+  expect(() => restoreBackup('[{"id":"invalid"}]')).toThrow()
+  expect(restoreBackup(raw)).toBe(true)
+  expect(restoreBackup(JSON.stringify([{ ...row, name: '변경' }]))).toBe(false)
+  expect(localStorage.getItem(storageKey)).toBe(raw)
 })

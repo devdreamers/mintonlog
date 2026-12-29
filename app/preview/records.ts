@@ -4,12 +4,15 @@ import type { ParsedMatch, ParseResult } from '@/types'
 export const storageKey = 'mintonlog.preview.records.v1'
 export type Entry = StatsTournament & { matches: ParsedMatch[] }
 
-export function readRecords(raw: string): Entry[] {
+export function readRecords(raw: string, order: 'history' | 'analysis' = 'history'): Entry[] {
   const records: Entry[] = JSON.parse(raw)
   if (!Array.isArray(records) || records.some(row => !row.id || !row.date || !Array.isArray(row.matches))) {
     throw new Error('Invalid preview data')
   }
-  return records.sort((a, b) => b.date.localeCompare(a.date))
+  return records.sort((a, b) => {
+    const dates = order === 'analysis' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)
+    return dates || a.id.localeCompare(b.id)
+  })
 }
 
 export function saveRecord(data: FormData, id?: string) {

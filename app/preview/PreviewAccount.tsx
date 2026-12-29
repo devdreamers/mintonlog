@@ -7,6 +7,7 @@ import ParseConfirmForm from '@/components/ParseConfirmForm'
 import PersonalHistory from '@/components/PersonalHistory'
 import { PreviewMode } from '@/components/RecordLink'
 import PersonalStats from '../stats/PersonalStats'
+import PreviewBackup from './PreviewBackup'
 import { formValues, games, readRecords, saveRecord, storageKey, type Entry } from './records'
 
 function subscribe(refresh: () => void) {
@@ -26,7 +27,7 @@ export default function PreviewAccount({ view }: { view?: string }) {
   if (raw === null) return null
 
   let records: Entry[]
-  try { records = readRecords(raw) }
+  try { records = readRecords(raw, view === 'stats' ? 'analysis' : 'history') }
   catch {
     return <p role="alert" className="p-5 text-error">테스트 기록을 읽을 수 없어요. 브라우저 저장 설정을 확인해 주세요. <Link href="/login">나가기</Link></p>
   }
@@ -72,6 +73,7 @@ export default function PreviewAccount({ view }: { view?: string }) {
               <span>이 주소와 브라우저에만 저장돼요.</span>
               {!!records.length && <button onClick={() => remove()} className="shrink-0 py-1 font-semibold">기록 초기화</button>}
             </div>
+            <PreviewBackup raw={raw} empty={!records.length} />
             <PersonalHistory items={records} />
             <Link href="/preview/add" aria-label="대회 기록 추가" className="fixed bottom-6 right-5 grid size-13 place-items-center rounded-full bg-violet-600 text-2xl text-white shadow-lg">+</Link>
           </>
