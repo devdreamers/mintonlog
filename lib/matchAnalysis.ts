@@ -4,11 +4,13 @@ import type { Match, Tournament } from '@/types'
 
 export type Score = Pick<Match, 'tournament_id' | 'result' | 'scores'>
 
+export const TREND_PAGE_SIZE = 6
+
 // Tournaments must be ordered by date, then id, oldest first.
 export function matchAnalysis(
   tournaments: (HistoryItem & Partial<Pick<Tournament, 'partner'>>)[],
   matches: Score[],
-  { yearly = false, includeDetails = true }: { yearly?: boolean; includeDetails?: boolean } = {},
+  { yearly = false, includeDetails = true, fullTrend = false }: { yearly?: boolean; includeDetails?: boolean; fullTrend?: boolean } = {},
 ) {
   // Group matches by tournament
   const byTid: Record<string, Score[]> = Object.create(null)
@@ -87,7 +89,8 @@ export function matchAnalysis(
         label, value: +(stats.diff / stats.scored).toFixed(1),
         winRate: Math.round(100 * stats.wins / stats.total), details: null,
       }))
-    : trend.slice(-6)
+    // Shared links keep their existing disclosure limit.
+    : fullTrend ? trend : trend.slice(-TREND_PAGE_SIZE)
   const avgScoreDiff = scored ? +(totalDiff / scored).toFixed(1) : null
   const closeTotal = closeWins + closeLosses
   const closeMatches = {

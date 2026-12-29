@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import type { matchAnalysis } from '@/lib/matchAnalysis'
+import { TREND_PAGE_SIZE, type matchAnalysis } from '@/lib/matchAnalysis'
 
 export type Trend = ReturnType<typeof matchAnalysis>['analysis']['chartData']
 
@@ -7,7 +7,76 @@ export function signed(value: number) {
   return (value > 0 ? '+' : '') + value.toFixed(1)
 }
 
-export default function PerformanceChart({ data, yearly }: { data: Trend; yearly: boolean }) {
+export default function PerformanceChart({ data, yearly, avgScoreDiff }: {
+  data: Trend; yearly: boolean; avgScoreDiff: number | null
+}) {
+  const [offset, setOffset] = useState(0)
+  const touch = useRef<{ x: number; y: number } | null>(null)
+  const paged = !yearly && data.length > TREND_PAGE_SIZE
+  const last = paged ? Math.ceil(data.length / TREND_PAGE_SIZE) - 1 : 0
+  const page = Math.min(offset, last)
+  const end = data.length - page * TREND_PAGE_SIZE
+  const start = Math.max(0, end - TREND_PAGE_SIZE)
+  const visible = paged ? data.slice(start, end) : data
+
+  function move(direction: number) {
+    setOffset(Math.max(0, Math.min(last, page + direction)))
+  }
+
+  return (
+    <section className="rounded-2xl bg-surface p-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-1">
+        <h2 className="font-semibold text-strong">{yearly ? '연도별' : '대회별'} 경기력 추이</h2>
+        {paged && (
+          <div className="-my-1 flex items-center gap-1 text-accent">
+            <button type="button" aria-label="이전 대회 보기" disabled={page === last}
+              className="grid size-9 place-items-center rounded-full bg-accent-panel disabled:opacity-30"
+              onClick={() => move(1)}>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+                <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <button type="button" aria-label="다음 대회 보기" disabled={page === 0}
+              className="grid size-9 place-items-center rounded-full bg-accent-panel disabled:opacity-30"
+              onClick={() => move(-1)}>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+                <path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="mb-3 mt-1 flex flex-wrap items-center justify-between gap-1 text-xs text-muted">
+        <span aria-live="polite">
+          {yearly || !data.length ? '점수 기록 기준' : page === 0
+            ? '최근 ' + visible.length + '개 대회'
+            : '전체 ' + data.length + '개 중 ' + (start + 1) + (end > start + 1 ? '–' + end : '') + '번째'}
+        </span>
+        <span>전체 평균 득점차 <strong className={avgScoreDiff !== null && avgScoreDiff < 0 ? 'text-loss' : 'text-accent'}>
+          {avgScoreDiff === null ? '—' : signed(avgScoreDiff) + '점'}
+        </strong></span>
+      </div>
+      <div style={paged ? { touchAction: 'pan-y pinch-zoom' } : undefined}
+        onTouchStart={e => {
+          const first = e.touches[0]
+          touch.current = paged && e.touches.length === 1 ? { x: first.clientX, y: first.clientY } : null
+        }}
+        onTouchCancel={() => { touch.current = null }}
+        onTouchEnd={e => {
+          const from = touch.current
+          touch.current = null
+          if (!from || e.touches.length) return
+          const to = e.changedTouches[0]
+          const dx = to.clientX - from.x
+          if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(to.clientY - from.y)) move(dx > 0 ? 1 : -1)
+        }}>
+        <Plot key={page} data={visible} yearly={yearly} />
+      </div>
+    </section>
+  )
+}
+
+function Plot({ data, yearly }: { data: Trend; yearly: boolean }) {
   const [active, setActive] = useState<number | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const tipId = useId()

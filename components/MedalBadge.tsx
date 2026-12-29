@@ -16,6 +16,9 @@ function getStyle(placement: string): { bg: string; content: string } {
   if (placement === '예선탈락' || placement === '예탈') {
     return { bg: 'bg-success-panel', content: '🌱' }
   }
+  if (placement === '본선탈락' || placement === '본탈' || placement === '미입상') {
+    return { bg: 'bg-success-panel', content: '🌿' }
+  }
   return { bg: 'bg-accent-badge', content: placement }
 }
 

@@ -51,3 +51,32 @@ it('1000행 이후의 기록도 빠짐없이 조회한다', async () => {
   const rows = await allRows(async (from, to) => ({ data: data.slice(from, to + 1), error: null }))
   expect(rows).toEqual(data)
 })
+
+it('연도 선택 시 최근 6개 대회부터 화살표와 스와이프로 이동하고 필터 변경 시 초기화한다', () => {
+  const rows = Array.from({ length: 7 }, (_, i) => ({
+    ...tournaments[0], date: '2025-01-0' + (i + 1), id: String(i),
+  }))
+  const matches = rows.map(t => ({
+    tournament_id: t.id, id: t.id, result: 'win' as const, round: '결승',
+    opponent1: null, opponent2: null, opponent_team: null, scores: [{ game: 1, us: 25, them: 21 }],
+  }))
+  const stats = () => <PersonalStats tournaments={rows} matches={matches} />
+  const view = render(stats())
+  expect(screen.queryByLabelText('이전 대회 보기')).toBeNull()
+  history.replaceState(null, '', '/stats?year=2025')
+  view.rerender(stats())
+  expect(screen.getByText('최근 6개 대회')).toBeVisible()
+  expect(screen.queryByText('01/01')).toBeNull()
+  fireEvent.click(screen.getByLabelText('이전 대회 보기'))
+  expect(screen.getByText('01/01')).toBeInTheDocument()
+  expect(screen.getByLabelText('이전 대회 보기')).toBeDisabled()
+  const chart = screen.getByRole('img', { name: /대회별 평균 득점차/ })
+  fireEvent.touchStart(chart, { touches: [{ clientX: 160, clientY: 100 }] })
+  fireEvent.touchEnd(chart, { touches: [], changedTouches: [{ clientX: 50, clientY: 100 }] })
+  expect(screen.getByText('01/07')).toBeInTheDocument()
+  fireEvent.click(screen.getByLabelText('이전 대회 보기'))
+  fireEvent.change(screen.getByLabelText('종목'), { target: { value: '혼복' } })
+  view.rerender(stats())
+  expect(screen.getByLabelText('다음 대회 보기')).toBeDisabled()
+  expect(screen.getByText('01/07')).toBeInTheDocument()
+})

@@ -3,6 +3,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { matchFields } from '@/lib/matchFields'
 import type { ParsedMatch } from '@/types'
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
@@ -81,14 +82,7 @@ export async function saveTournament(formData: FormData) {
       .filter((m) => m.round?.trim())
       .map((m) => ({
         tournament_id: tournament.id,
-        round: m.round.trim(),
-        opponent_team: null,
-        opponent1: m.opponent1?.trim() || null,
-        opponent2: m.opponent2?.trim() || null,
-        result: m.result === 'loss' ? 'loss' : 'win',
-        scores: (m.score_us != null && m.score_them != null)
-          ? [{ game: 1, us: m.score_us, them: m.score_them }]
-          : [],
+        ...matchFields(m),
       }))
     if (matchRows.length > 0) {
       await supabase.from('matches').insert(matchRows)

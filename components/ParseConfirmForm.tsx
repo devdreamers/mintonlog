@@ -212,7 +212,7 @@ export default function ParseConfirmForm({
 
         {matches.length === 0 ? (
           <p className="rounded-lg border border-dashed border-line py-4 text-center text-xs text-caption">
-            파싱된 경기 기록이 없어요. 직접 추가할 수 있어요.
+            {isManual ? '경기 기록을 직접 추가할 수 있어요.' : '파싱된 경기 기록이 없어요. 직접 추가할 수 있어요.'}
           </p>
         ) : (
           <div className="flex flex-col gap-2">
@@ -245,6 +245,13 @@ export default function ParseConfirmForm({
                   </button>
                 </div>
 
+                <input
+                  value={m.opponent_team ?? ''}
+                  onChange={(e) => updateMatch(i, { opponent_team: e.target.value })}
+                  placeholder="상대팀 이름 (선택)"
+                  aria-label="상대팀 이름"
+                  className="mb-2 w-full rounded-lg border border-field px-3 py-1.5 text-sm focus:border-violet-400 focus:outline-none"
+                />
                 {/* 상대 선수 */}
                 <div className="mb-2 grid grid-cols-2 gap-2">
                   <input
