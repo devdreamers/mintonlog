@@ -48,8 +48,8 @@ export default async function TournamentDetailPage({ params }: Props) {
 
       {/* Original screenshot */}
       {tournament.screenshot_url && (
-        <div className="mb-5 overflow-hidden rounded-2xl bg-white shadow-sm">
-          <p className="px-4 pt-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
+        <div className="mb-5 overflow-hidden rounded-2xl bg-surface shadow-sm">
+          <p className="px-4 pt-3 text-xs font-semibold uppercase tracking-wider text-caption">
             원본 스크린샷
           </p>
           {/* eslint-disable-next-line @next/next/no-img-element */}

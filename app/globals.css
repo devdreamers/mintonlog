@@ -1,5 +1,107 @@
 @import "tailwindcss";
 
+@theme {
+  --color-canvas: var(--color-gray-50);
+  --color-surface: var(--color-white);
+  --color-header: #1a1a2e;
+  --color-inset: var(--color-gray-50);
+  --color-soft: var(--color-gray-100);
+  --color-track: var(--color-gray-200);
+  --color-divider: var(--color-gray-100);
+  --color-line: var(--color-gray-200);
+  --color-field: var(--color-gray-300);
+  --color-heading: var(--color-gray-900);
+  --color-strong: var(--color-gray-800);
+  --color-body: var(--color-gray-700);
+  --color-secondary: var(--color-gray-600);
+  --color-muted: var(--color-gray-500);
+  --color-caption: var(--color-gray-400);
+  --color-accent: var(--color-violet-600);
+  --color-accent-strong: var(--color-violet-700);
+  --color-accent-soft: var(--color-violet-500);
+  --color-accent-panel: var(--color-violet-50);
+  --color-accent-badge: var(--color-violet-100);
+  --color-accent-hover: var(--color-violet-200);
+  --color-accent-line: var(--color-violet-200);
+  --color-warning-panel: var(--color-amber-50);
+  --color-warning: var(--color-amber-600);
+  --color-warning-strong: var(--color-amber-700);
+  --color-gold-panel: var(--color-amber-100);
+  --color-gold: var(--color-amber-500);
+  --color-bronze-panel: var(--color-orange-100);
+  --color-bronze: var(--color-orange-500);
+  --color-regional-panel: var(--color-teal-50);
+  --color-regional: var(--color-teal-700);
+  --color-success-panel: var(--color-green-50);
+  --color-success: var(--color-green-600);
+  --color-error-panel: var(--color-red-50);
+  --color-error: var(--color-red-600);
+  --color-loss: var(--color-red-500);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --chart-violet: #7c3aed;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --color-canvas: #10101a;
+      --color-surface: #1e1e30;
+      --color-header: #161625;
+      --color-inset: #27273b;
+      --color-soft: #303047;
+      --color-track: #41415b;
+      --color-divider: #35354b;
+      --color-line: #46465e;
+      --color-field: #74748f;
+      --color-heading: #f3f4f6;
+      --color-strong: #ebebf4;
+      --color-body: #dedeea;
+      --color-secondary: #cdcdde;
+      --color-muted: #b8b8ce;
+      --color-caption: #aeaec5;
+      --color-accent: #bca6ff;
+      --color-accent-strong: #d5c5ff;
+      --color-accent-soft: #c4b5fd;
+      --color-accent-panel: #30254c;
+      --color-accent-badge: #413161;
+      --color-accent-hover: #523d79;
+      --color-accent-line: #6f58a5;
+      --color-warning-panel: #392c1d;
+      --color-warning: #fcd483;
+      --color-warning-strong: #ffe1a3;
+      --color-gold-panel: #503a17;
+      --color-gold: #fcd34d;
+      --color-bronze-panel: #492e22;
+      --color-bronze: #fdba74;
+      --color-regional-panel: #153b3b;
+      --color-regional: #73e5d6;
+      --color-success-panel: #17392e;
+      --color-success: #74e4a4;
+      --color-error-panel: #472433;
+      --color-error: #ffa5ae;
+      --color-loss: #ff929f;
+      --chart-violet: #a78bfa;
+    }
+
+    body {
+      color: var(--color-heading);
+    }
+
+    input:not([type="radio"], [type="checkbox"]), textarea, select, option {
+      background-color: var(--color-surface);
+      color: var(--color-heading);
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: var(--color-caption);
+    }
+  }
+}
+
 @layer utilities {
   .scrollbar-none {
     -ms-overflow-style: none;

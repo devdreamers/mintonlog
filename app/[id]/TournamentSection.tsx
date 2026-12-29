@@ -106,12 +106,12 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
   }
 
   return (
-    <div className="mb-5 rounded-2xl bg-white p-5 shadow-sm">
+    <div className="mb-5 rounded-2xl bg-surface p-5 shadow-sm">
       {editing ? (
         <div className="flex flex-col gap-3">
-          <p className="text-sm font-semibold text-violet-700">대회 정보 수정</p>
+          <p className="text-sm font-semibold text-accent-strong">대회 정보 수정</p>
           {error && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{error}</p>
+            <p className="rounded-lg bg-error-panel px-3 py-2 text-xs text-error">{error}</p>
           )}
 
           {/* 대회명 */}
@@ -120,7 +120,7 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
             onChange={(e) => setEdit({ ...edit, name: e.target.value })}
             placeholder="대회명"
             required
-            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none"
+            className="w-full rounded-lg border border-field px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none"
           />
 
           <ScopeField initial={edit.scope} onChange={scope => setEdit({ ...edit, scope })} />
@@ -132,13 +132,13 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
               value={edit.date}
               onChange={(e) => setEdit({ ...edit, date: e.target.value })}
               required
-              className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none"
+              className="rounded-lg border border-field px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none"
             />
             <select
               value={edit.event}
               onChange={(e) => setEdit({ ...edit, event: e.target.value })}
               required
-              className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none"
+              className="rounded-lg border border-field px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none"
             >
               <option value="">종목 선택</option>
               {EVENTS.map((ev) => (
@@ -153,14 +153,14 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
               value={edit.category}
               onChange={(e) => setEdit({ ...edit, category: e.target.value })}
               placeholder="나이대/급수 (예: 30D)"
-              className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none"
+              className="rounded-lg border border-field px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none"
             />
             <input
               value={edit.placement}
               onChange={(e) => setEdit({ ...edit, placement: e.target.value })}
               placeholder="순위 (예: 1위)"
               required
-              className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none"
+              className="rounded-lg border border-field px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none"
             />
           </div>
 
@@ -169,7 +169,7 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
             value={edit.venue}
             onChange={(e) => setEdit({ ...edit, venue: e.target.value })}
             placeholder="체육관 (선택)"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none"
+            className="w-full rounded-lg border border-field px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none"
           />
 
           {/* 파트너 */}
@@ -177,7 +177,7 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
             value={edit.partner}
             onChange={(e) => setEdit({ ...edit, partner: e.target.value })}
             placeholder="파트너 이름 (선택)"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none"
+            className="w-full rounded-lg border border-field px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none"
           />
 
           <div className="flex gap-2 pt-1">
@@ -185,14 +185,14 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="flex-1 rounded-xl bg-violet-600 py-2.5 text-sm font-semibold text-white hover:bg-violet-500 disabled:opacity-50 transition-colors"
+              className="flex-1 rounded-xl bg-violet-600 py-2.5 text-sm font-semibold text-white hover:bg-violet-500 dark:hover:bg-violet-700 disabled:opacity-50 transition-colors"
             >
               {saving ? '저장 중...' : '저장'}
             </button>
             <button
               type="button"
               onClick={handleCancel}
-              className="flex-1 rounded-xl border border-gray-300 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition-colors"
+              className="flex-1 rounded-xl border border-field py-2.5 text-sm text-secondary hover:bg-inset transition-colors"
             >
               취소
             </button>
@@ -203,28 +203,28 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
           <div className="flex items-start gap-4">
             <MedalBadge placement={tournament.placement} />
             <div className="flex-1 min-w-0">
-              <h1 className="text-lg font-bold text-gray-900 break-words">{tournament.name}</h1>
-              <time dateTime={tournament.date} className="mt-0.5 text-sm text-gray-500">
+              <h1 className="text-lg font-bold text-heading break-words">{tournament.name}</h1>
+              <time dateTime={tournament.date} className="mt-0.5 text-sm text-muted">
                 {new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }).format(
                   new Date(tournament.date + 'T00:00:00')
                 )}
               </time>
-              {meta && <p className="mt-0.5 text-xs text-gray-400">{meta}</p>}
+              {meta && <p className="mt-0.5 text-xs text-caption">{meta}</p>}
               {tournament.partner && (
-                <p className="mt-0.5 text-xs text-violet-500">파트너 {tournament.partner}</p>
+                <p className="mt-0.5 text-xs text-accent-soft">파트너 {tournament.partner}</p>
               )}
             </div>
             <div className="flex shrink-0 flex-col items-end gap-2">
-              <span className="text-lg font-bold text-violet-600">{tournament.placement}</span>
+              <span className="text-lg font-bold text-accent">{tournament.placement}</span>
               {isLoggedIn && (
                 confirmDelete ? (
                   <div className="flex items-center gap-1">
-                    <span className="text-xs text-gray-500">삭제할까요?</span>
+                    <span className="text-xs text-muted">삭제할까요?</span>
                     <button
                       type="button"
                       onClick={handleDelete}
                       disabled={deleting}
-                      className="rounded-lg bg-red-500 px-2 py-1 text-xs text-white hover:bg-red-400 disabled:opacity-50 transition-colors"
+                      className="rounded-lg bg-red-500 dark:bg-red-700 px-2 py-1 text-xs text-white hover:bg-red-400 dark:hover:bg-red-800 disabled:opacity-50 transition-colors"
                     >
                       {deleting ? '…' : '확인'}
                     </button>
@@ -232,7 +232,7 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
                       type="button"
                       onClick={() => setConfirmDelete(false)}
                       disabled={deleting}
-                      className="rounded-lg border border-gray-300 px-2 py-1 text-xs text-gray-600 hover:bg-gray-50 transition-colors"
+                      className="rounded-lg border border-field px-2 py-1 text-xs text-secondary hover:bg-inset transition-colors"
                     >
                       취소
                     </button>
@@ -242,14 +242,14 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
                     <button
                       type="button"
                       onClick={() => setEditing(true)}
-                      className="rounded-lg px-2 py-1 text-xs text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
+                      className="rounded-lg px-2 py-1 text-xs text-caption hover:bg-soft hover:text-secondary transition-colors"
                     >
                       수정
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(true)}
-                      className="rounded-lg px-2 py-1 text-xs text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
+                      className="rounded-lg px-2 py-1 text-xs text-caption hover:bg-error-panel hover:text-loss transition-colors"
                     >
                       삭제
                     </button>

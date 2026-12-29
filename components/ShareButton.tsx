@@ -5,9 +5,10 @@ import { createClient } from '@/lib/supabase/client'
 
 interface Props {
   initialToken: string | null
+  query: string
 }
 
-export default function ShareButton({ initialToken }: Props) {
+export default function ShareButton({ initialToken, query }: Props) {
   const [token, setToken] = useState<string | null>(initialToken)
   const [copied, setCopied] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -32,8 +33,9 @@ export default function ShareButton({ initialToken }: Props) {
   async function handleShare() {
     const t = await getOrCreateToken()
     if (!t) return
-    const url = `${window.location.origin}/s/${t}`
-    await navigator.clipboard.writeText(url)
+    const url = new URL('/s/' + encodeURIComponent(t), window.location.origin)
+    url.search = query
+    await navigator.clipboard.writeText(url.href)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
@@ -43,14 +45,14 @@ export default function ShareButton({ initialToken }: Props) {
       type="button"
       onClick={handleShare}
       disabled={loading}
-      className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors disabled:opacity-50"
+      className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-muted hover:bg-soft hover:text-body transition-colors disabled:opacity-50"
     >
       {copied ? (
         <>
           <svg className="h-4 w-4 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
           </svg>
-          <span className="text-green-600">복사됨</span>
+          <span className="text-success">복사됨</span>
         </>
       ) : (
         <>

@@ -60,10 +60,10 @@ export default function AddMatchForm({ tournamentId, onAdded, onCancel }: Props)
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-xl border border-violet-200 bg-violet-50 p-4">
-      <p className="mb-3 text-sm font-semibold text-violet-700">경기 추가</p>
+    <form onSubmit={handleSubmit} className="rounded-xl border border-accent-line bg-accent-panel p-4">
+      <p className="mb-3 text-sm font-semibold text-accent-strong">경기 추가</p>
       {error && (
-        <p className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{error}</p>
+        <p className="mb-2 rounded-lg bg-error-panel px-3 py-2 text-xs text-error">{error}</p>
       )}
 
       {/* 라운드 + 결과 */}
@@ -73,13 +73,13 @@ export default function AddMatchForm({ tournamentId, onAdded, onCancel }: Props)
           onChange={(e) => setRound(e.target.value)}
           placeholder="라운드 (예: 8강)"
           required
-          className="col-span-2 rounded-lg border border-gray-300 px-3 py-2 text-sm"
+          className="col-span-2 rounded-lg border border-field px-3 py-2 text-sm"
           aria-label="라운드"
         />
         <select
           value={result}
           onChange={(e) => setResult(e.target.value as 'win' | 'loss')}
-          className="col-span-2 rounded-lg border border-gray-300 px-3 py-2 text-sm"
+          className="col-span-2 rounded-lg border border-field px-3 py-2 text-sm"
           aria-label="경기 결과"
         >
           <option value="win">승</option>
@@ -93,7 +93,7 @@ export default function AddMatchForm({ tournamentId, onAdded, onCancel }: Props)
           value={opponentTeam}
           onChange={(e) => setOpponentTeam(e.target.value)}
           placeholder="상대팀 이름 (선택)"
-          className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+          className="rounded-lg border border-field px-3 py-2 text-sm"
           aria-label="상대팀 이름"
         />
         <div className="grid grid-cols-2 gap-2">
@@ -101,14 +101,14 @@ export default function AddMatchForm({ tournamentId, onAdded, onCancel }: Props)
             value={opponent1}
             onChange={(e) => setOpponent1(e.target.value)}
             placeholder="상대 1 이름 (선택)"
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+            className="rounded-lg border border-field px-3 py-2 text-sm"
             aria-label="상대 선수 1"
           />
           <input
             value={opponent2}
             onChange={(e) => setOpponent2(e.target.value)}
             placeholder="상대 2 이름 (선택)"
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+            className="rounded-lg border border-field px-3 py-2 text-sm"
             aria-label="상대 선수 2"
           />
         </div>
@@ -116,7 +116,7 @@ export default function AddMatchForm({ tournamentId, onAdded, onCancel }: Props)
 
       {/* 점수 */}
       <div className="mt-2 flex items-center gap-2">
-        <span className="w-8 text-xs text-gray-500">점수</span>
+        <span className="w-8 text-xs text-muted">점수</span>
         <input
           type="number"
           inputMode="numeric"
@@ -129,10 +129,10 @@ export default function AddMatchForm({ tournamentId, onAdded, onCancel }: Props)
             if (v === '') { setUs(''); return }
             setUs(String(clamp(Number(v))))
           }}
-          className="w-14 rounded border border-gray-300 px-2 py-1 text-center text-sm"
+          className="w-14 rounded border border-field px-2 py-1 text-center text-sm"
           aria-label="내 점수"
         />
-        <span className="text-gray-400" aria-hidden="true">:</span>
+        <span className="text-caption" aria-hidden="true">:</span>
         <input
           type="number"
           inputMode="numeric"
@@ -145,7 +145,7 @@ export default function AddMatchForm({ tournamentId, onAdded, onCancel }: Props)
             if (v === '') { setThem(''); return }
             setThem(String(clamp(Number(v))))
           }}
-          className="w-14 rounded border border-gray-300 px-2 py-1 text-center text-sm"
+          className="w-14 rounded border border-field px-2 py-1 text-center text-sm"
           aria-label="상대 점수"
         />
       </div>
@@ -154,7 +154,7 @@ export default function AddMatchForm({ tournamentId, onAdded, onCancel }: Props)
         <button
           type="submit"
           disabled={saving}
-          className="flex-1 rounded-lg bg-violet-600 py-2 text-sm font-semibold text-white hover:bg-violet-500 disabled:opacity-50 transition-colors"
+          className="flex-1 rounded-lg bg-violet-600 py-2 text-sm font-semibold text-white hover:bg-violet-500 dark:hover:bg-violet-700 disabled:opacity-50 transition-colors"
         >
           {saving ? '저장 중...' : '저장'}
         </button>
@@ -162,7 +162,7 @@ export default function AddMatchForm({ tournamentId, onAdded, onCancel }: Props)
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 rounded-lg border border-gray-300 py-2 text-sm text-gray-600 hover:bg-gray-50 transition-colors"
+            className="flex-1 rounded-lg border border-field py-2 text-sm text-secondary hover:bg-inset transition-colors"
           >
             취소
           </button>

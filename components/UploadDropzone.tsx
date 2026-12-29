@@ -49,13 +49,13 @@ export default function UploadDropzone({ onFileSelect }: Props) {
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click() }}
         className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-10 transition-colors ${
           isDragging
-            ? 'border-violet-500 bg-violet-50'
-            : 'border-gray-300 bg-gray-50 hover:border-violet-400 hover:bg-violet-50'
+            ? 'border-violet-500 bg-accent-panel'
+            : 'border-field bg-inset hover:border-violet-400 hover:bg-accent-panel'
         }`}
       >
         <span className="text-4xl" aria-hidden="true">📷</span>
-        <p className="mt-3 text-center text-sm text-gray-500">
-          <span className="font-semibold text-violet-600">클릭하거나 드래그</span>해서 스크린샷을 올려주세요
+        <p className="mt-3 text-center text-sm text-muted">
+          <span className="font-semibold text-accent">클릭하거나 드래그</span>해서 스크린샷을 올려주세요
           <br />
           배드민턴 앱 결과 화면, 대회 결과표 모두 OK
         </p>
@@ -71,7 +71,7 @@ export default function UploadDropzone({ onFileSelect }: Props) {
         />
       </div>
       {error && (
-        <p className="mt-2 text-center text-xs text-red-500">{error}</p>
+        <p className="mt-2 text-center text-xs text-loss">{error}</p>
       )}
     </>
   )

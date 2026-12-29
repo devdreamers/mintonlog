@@ -15,8 +15,8 @@ const CARDS = [
 
 export default function StatsBar({ stats, title = '전체 수상 실적' }: Props) {
   return (
-    <div className="bg-[#1a1a2e] px-5 pb-8 pt-6">
-      <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-gray-400">
+    <div className="bg-header px-5 pb-8 pt-6">
+      <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-caption">
         {title}
       </p>
       <div className="grid grid-cols-4 gap-3">
@@ -27,7 +27,7 @@ export default function StatsBar({ stats, title = '전체 수상 실적' }: Prop
           >
             <span className="text-xl">{icon}</span>
             <span className={`text-2xl font-bold ${color}`}>{stats[key]}</span>
-            <span className="text-xs text-gray-400">{label}</span>
+            <span className="text-xs text-caption">{label}</span>
           </div>
         ))}
       </div>

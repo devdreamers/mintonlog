@@ -24,27 +24,27 @@ function AiStepIndicator({ step }: { step: 'upload' | 'confirm' }) {
   const activeIdx = steps.findIndex((s) => s.key === step)
 
   return (
-    <div role="navigation" aria-label="진행 단계" className="flex items-center justify-center gap-2 border-b border-gray-200 bg-white py-3">
+    <div role="navigation" aria-label="진행 단계" className="flex items-center justify-center gap-2 border-b border-line bg-surface py-3">
       {steps.map((s, i) => {
         const isDone = i < activeIdx
         const isActive = i === activeIdx
         return (
           <div key={s.key} className="flex items-center gap-2">
-            {i > 0 && <div className="h-px w-6 bg-gray-200" />}
+            {i > 0 && <div className="h-px w-6 bg-track" />}
             <div className="flex items-center gap-1.5">
               <div
                 aria-current={isActive ? 'step' : undefined}
                 className={`flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold ${
                   isDone
-                    ? 'bg-green-500 text-white'
+                    ? 'bg-green-500 dark:bg-green-700 text-white'
                     : isActive
                     ? 'bg-violet-600 text-white'
-                    : 'bg-gray-200 text-gray-500'
+                    : 'bg-track text-muted'
                 }`}
               >
                 {isDone ? '✓' : i + 1}
               </div>
-              <span className={`text-xs ${isActive ? 'font-semibold text-violet-600' : 'text-gray-400'}`}>
+              <span className={`text-xs ${isActive ? 'font-semibold text-accent' : 'text-caption'}`}>
                 {s.label}
               </span>
             </div>
@@ -139,29 +139,29 @@ export default function AddPage() {
         {/* 입력 방법 선택 */}
         {step === 'choose' && (
           <div>
-            <h1 className="mb-2 text-lg font-bold text-gray-900">대회 기록 추가</h1>
-            <p className="mb-5 text-sm text-gray-500">입력 방법을 선택해주세요</p>
+            <h1 className="mb-2 text-lg font-bold text-heading">대회 기록 추가</h1>
+            <p className="mb-5 text-sm text-muted">입력 방법을 선택해주세요</p>
             <div className="flex flex-col gap-3">
               <button
                 type="button"
                 onClick={goAi}
-                className="flex items-center gap-4 rounded-2xl border-2 border-violet-200 bg-violet-50 p-5 text-left hover:border-violet-400 hover:bg-violet-100 transition-colors"
+                className="flex items-center gap-4 rounded-2xl border-2 border-accent-line bg-accent-panel p-5 text-left hover:border-violet-400 hover:bg-accent-badge transition-colors"
               >
                 <span className="text-3xl" aria-hidden="true">📷</span>
                 <div>
-                  <p className="font-semibold text-gray-900">AI 파싱</p>
-                  <p className="mt-0.5 text-sm text-gray-500">스크린샷을 올리면 AI가 자동으로 읽어드려요</p>
+                  <p className="font-semibold text-heading">AI 파싱</p>
+                  <p className="mt-0.5 text-sm text-muted">스크린샷을 올리면 AI가 자동으로 읽어드려요</p>
                 </div>
               </button>
               <button
                 type="button"
                 onClick={goManual}
-                className="flex items-center gap-4 rounded-2xl border-2 border-gray-200 bg-gray-50 p-5 text-left hover:border-gray-300 hover:bg-gray-100 transition-colors"
+                className="flex items-center gap-4 rounded-2xl border-2 border-line bg-inset p-5 text-left hover:border-field hover:bg-soft transition-colors"
               >
                 <span className="text-3xl" aria-hidden="true">✏️</span>
                 <div>
-                  <p className="font-semibold text-gray-900">직접 입력</p>
-                  <p className="mt-0.5 text-sm text-gray-500">대회 정보를 직접 입력할게요</p>
+                  <p className="font-semibold text-heading">직접 입력</p>
+                  <p className="mt-0.5 text-sm text-muted">대회 정보를 직접 입력할게요</p>
                 </div>
               </button>
             </div>
@@ -171,14 +171,14 @@ export default function AddPage() {
         {/* AI 파싱: 업로드 */}
         {step === 'upload' && (
           <div>
-            <h1 className="mb-2 text-lg font-bold text-gray-900">스크린샷 업로드</h1>
-            <p className="mb-5 text-sm text-gray-500">
+            <h1 className="mb-2 text-lg font-bold text-heading">스크린샷 업로드</h1>
+            <p className="mb-5 text-sm text-muted">
               스크린샷을 올리면 AI가 대회 정보를 자동으로 읽어드려요
             </p>
             {isLoading ? (
-              <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-violet-300 bg-violet-50 p-10">
+              <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-violet-300 bg-accent-panel p-10">
                 <div className="text-2xl animate-spin">🏸</div>
-                <p className="mt-3 text-sm text-violet-600">AI가 스크린샷을 분석 중이에요...</p>
+                <p className="mt-3 text-sm text-accent">AI가 스크린샷을 분석 중이에요...</p>
               </div>
             ) : (
               <UploadDropzone onFileSelect={handleFileSelect} />
@@ -186,7 +186,7 @@ export default function AddPage() {
             <button
               type="button"
               onClick={backToChoose}
-              className="mt-3 w-full rounded-xl border border-gray-300 py-3 text-sm text-gray-600 hover:bg-gray-50 transition-colors"
+              className="mt-3 w-full rounded-xl border border-field py-3 text-sm text-secondary hover:bg-inset transition-colors"
             >
               뒤로
             </button>
@@ -196,11 +196,11 @@ export default function AddPage() {
         {/* 확인/입력 폼 */}
         {step === 'confirm' && (isManual || (file && previewUrl)) && (
           <div>
-            <h1 className="mb-2 text-lg font-bold text-gray-900">
+            <h1 className="mb-2 text-lg font-bold text-heading">
               {isManual || error ? '대회 정보 입력' : '파싱 결과 확인'}
             </h1>
             {error && (
-              <div role="alert" className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700">
+              <div role="alert" className="mb-4 rounded-lg bg-warning-panel px-3 py-2 text-sm text-warning-strong">
                 {error}
               </div>
             )}
@@ -214,7 +214,7 @@ export default function AddPage() {
             <button
               type="button"
               onClick={backToChoose}
-              className="mt-3 w-full rounded-xl border border-gray-300 py-3 text-sm text-gray-600 hover:bg-gray-50 transition-colors"
+              className="mt-3 w-full rounded-xl border border-field py-3 text-sm text-secondary hover:bg-inset transition-colors"
             >
               뒤로
             </button>

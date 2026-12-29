@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { scopeOptions } from '@/lib/history'
+import { filterQuery, scopeOptions } from '@/lib/history'
 
 interface Props {
   years: string[]
@@ -9,27 +9,24 @@ interface Props {
   event: string
   scope: string
   award?: boolean
+  sharedPath?: string
 }
 
 function tab(active: boolean) {
   return `relative flex h-10 min-w-0 items-center justify-center rounded-lg whitespace-nowrap text-xs min-[360px]:text-sm font-semibold transition-colors focus-within:ring-2 focus-within:ring-violet-400 ${
-    active ? 'bg-violet-600 text-white shadow-sm' : 'text-gray-600 hover:bg-white'
+    active ? 'bg-violet-600 text-white shadow-sm' : 'text-secondary hover:bg-surface'
   }`
 }
 
-export default function FilterChips({ years, year, event, scope, award }: Props) {
+export default function FilterChips({ years, year, event, scope, award, sharedPath }: Props) {
   const router = useRouter()
 
   const analysis = award === undefined
-  const path = analysis ? '/stats' : '/'
+  const path = sharedPath ?? (analysis ? '/stats' : '/')
   const isTotal = !year && !event && !scope && !award
 
   function change(key: string, value: string) {
-    const params = new URLSearchParams()
-    if (year) params.set('year', year)
-    if (event) params.set('event', event)
-    if (scope) params.set('scope', scope)
-    if (award) params.set('award', '1')
+    const params = filterQuery({ year, event, scope, award })
     if (value) params.set(key, value)
     else params.delete(key)
     router.push(params.size ? path + '?' + params : path, { scroll: false })
@@ -42,9 +39,9 @@ export default function FilterChips({ years, year, event, scope, award }: Props)
   ]
 
   return (
-    <div className="bg-white px-4 pt-3">
+    <div className="bg-surface px-4 pt-3">
       <div role="group" aria-label={analysis ? '분석 필터' : '대회 이력 필터'}
-        className={`grid gap-1 rounded-xl bg-gray-100 p-1 ${analysis ? 'grid-cols-4' : 'grid-cols-5'}`}>
+        className={`grid gap-1 rounded-xl bg-soft p-1 ${analysis ? 'grid-cols-4' : 'grid-cols-5'}`}>
         <button type="button" aria-pressed={isTotal}
           className={tab(isTotal)} onClick={() => router.push(path, { scroll: false })}>
           Total

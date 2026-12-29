@@ -35,7 +35,7 @@ export default function NavBarClient({ isLoggedIn }: Props) {
   }
 
   return (
-    <nav aria-label="Main navigation" className="flex h-13 items-center justify-between bg-[#1a1a2e] px-5">
+    <nav aria-label="Main navigation" className="flex h-13 items-center justify-between bg-header px-5">
       <div className="flex items-center gap-4">
         <Link href={pathname === '/stats' ? '/' + query : '/'} className="text-lg font-bold text-white tracking-tight">
           Minton<span className="text-violet-400">Log</span>

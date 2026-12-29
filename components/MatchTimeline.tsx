@@ -111,7 +111,7 @@ export default function MatchTimeline({ matches, isLoggedIn, onMatchUpdated }: P
 
   if (matches.length === 0) {
     return (
-      <p className="py-6 text-center text-sm text-gray-400">
+      <p className="py-6 text-center text-sm text-caption">
         아직 등록된 경기 기록이 없어요
       </p>
     )
@@ -119,7 +119,7 @@ export default function MatchTimeline({ matches, isLoggedIn, onMatchUpdated }: P
 
   return (
     <div className="relative flex flex-col gap-4">
-      <div className="absolute left-4 top-0 h-full w-0.5 bg-gray-200" aria-hidden="true" />
+      <div className="absolute left-4 top-0 h-full w-0.5 bg-track" aria-hidden="true" />
 
       {matches.map((match) => {
         const isEditing = editingId === match.id
@@ -129,17 +129,17 @@ export default function MatchTimeline({ matches, isLoggedIn, onMatchUpdated }: P
           <div key={match.id} className="relative flex gap-4 pl-10">
             <div
               className={`absolute left-1.5 top-1 flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold text-white ${
-                displayResult === 'win' ? 'bg-green-500' : 'bg-red-400'
+                displayResult === 'win' ? 'bg-green-500 dark:bg-green-700' : 'bg-red-400 dark:bg-red-700'
               }`}
               aria-label={displayResult === 'win' ? '승' : '패'}
             >
               {displayResult === 'win' ? '승' : '패'}
             </div>
 
-            <div className="flex-1 rounded-xl bg-white p-3 shadow-sm">
+            <div className="flex-1 rounded-xl bg-surface p-3 shadow-sm">
               {isEditing && edit ? (
                 <div className="flex flex-col gap-2">
-                  {error && <p className="text-xs text-red-500">{error}</p>}
+                  {error && <p className="text-xs text-loss">{error}</p>}
 
                   {/* 라운드 + 결과 */}
                   <div className="grid grid-cols-2 gap-2">
@@ -147,13 +147,13 @@ export default function MatchTimeline({ matches, isLoggedIn, onMatchUpdated }: P
                       value={edit.round}
                       onChange={(e) => setEdit({ ...edit, round: e.target.value })}
                       placeholder="라운드"
-                      className="col-span-2 rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
+                      className="col-span-2 rounded-lg border border-field px-3 py-1.5 text-sm"
                       aria-label="라운드"
                     />
                     <select
                       value={edit.result}
                       onChange={(e) => setEdit({ ...edit, result: e.target.value as 'win' | 'loss' })}
-                      className="col-span-2 rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
+                      className="col-span-2 rounded-lg border border-field px-3 py-1.5 text-sm"
                       aria-label="경기 결과"
                     >
                       <option value="win">승</option>
@@ -166,7 +166,7 @@ export default function MatchTimeline({ matches, isLoggedIn, onMatchUpdated }: P
                     value={edit.opponent_team}
                     onChange={(e) => setEdit({ ...edit, opponent_team: e.target.value })}
                     placeholder="상대팀 이름 (선택)"
-                    className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
+                    className="rounded-lg border border-field px-3 py-1.5 text-sm"
                     aria-label="상대팀 이름"
                   />
                   <div className="grid grid-cols-2 gap-2">
@@ -174,21 +174,21 @@ export default function MatchTimeline({ matches, isLoggedIn, onMatchUpdated }: P
                       value={edit.opponent1}
                       onChange={(e) => setEdit({ ...edit, opponent1: e.target.value })}
                       placeholder="상대 1 (선택)"
-                      className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
+                      className="rounded-lg border border-field px-3 py-1.5 text-sm"
                       aria-label="상대 선수 1"
                     />
                     <input
                       value={edit.opponent2}
                       onChange={(e) => setEdit({ ...edit, opponent2: e.target.value })}
                       placeholder="상대 2 (선택)"
-                      className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
+                      className="rounded-lg border border-field px-3 py-1.5 text-sm"
                       aria-label="상대 선수 2"
                     />
                   </div>
 
                   {/* 점수 */}
                   <div className="flex items-center gap-2">
-                    <span className="w-8 text-xs text-gray-500">점수</span>
+                    <span className="w-8 text-xs text-muted">점수</span>
                     <input
                       type="number"
                       inputMode="numeric"
@@ -197,10 +197,10 @@ export default function MatchTimeline({ matches, isLoggedIn, onMatchUpdated }: P
                       value={edit.us}
                       placeholder="0"
                       onChange={(e) => handleScoreChange(e.target.value, (v) => setEdit({ ...edit, us: v }))}
-                      className="w-14 rounded border border-gray-300 px-2 py-1 text-center text-sm"
+                      className="w-14 rounded border border-field px-2 py-1 text-center text-sm"
                       aria-label="내 점수"
                     />
-                    <span className="text-gray-400" aria-hidden="true">:</span>
+                    <span className="text-caption" aria-hidden="true">:</span>
                     <input
                       type="number"
                       inputMode="numeric"
@@ -209,7 +209,7 @@ export default function MatchTimeline({ matches, isLoggedIn, onMatchUpdated }: P
                       value={edit.them}
                       placeholder="0"
                       onChange={(e) => handleScoreChange(e.target.value, (v) => setEdit({ ...edit, them: v }))}
-                      className="w-14 rounded border border-gray-300 px-2 py-1 text-center text-sm"
+                      className="w-14 rounded border border-field px-2 py-1 text-center text-sm"
                       aria-label="상대 점수"
                     />
                   </div>
@@ -219,14 +219,14 @@ export default function MatchTimeline({ matches, isLoggedIn, onMatchUpdated }: P
                       type="button"
                       onClick={() => saveEdit(match.id)}
                       disabled={saving || !edit.round.trim()}
-                      className="flex-1 rounded-lg bg-violet-600 py-1.5 text-xs font-semibold text-white hover:bg-violet-500 disabled:opacity-50 transition-colors"
+                      className="flex-1 rounded-lg bg-violet-600 py-1.5 text-xs font-semibold text-white hover:bg-violet-500 dark:hover:bg-violet-700 disabled:opacity-50 transition-colors"
                     >
                       {saving ? '저장 중...' : '저장'}
                     </button>
                     <button
                       type="button"
                       onClick={cancelEdit}
-                      className="flex-1 rounded-lg border border-gray-300 py-1.5 text-xs text-gray-600 hover:bg-gray-50 transition-colors"
+                      className="flex-1 rounded-lg border border-field py-1.5 text-xs text-secondary hover:bg-inset transition-colors"
                     >
                       취소
                     </button>
@@ -236,17 +236,17 @@ export default function MatchTimeline({ matches, isLoggedIn, onMatchUpdated }: P
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-semibold text-gray-800">{match.round}</span>
+                      <span className="text-sm font-semibold text-strong">{match.round}</span>
                       {opponentLabel(match) && (
-                        <span className="text-xs text-gray-400">vs {opponentLabel(match)}</span>
+                        <span className="text-xs text-caption">vs {opponentLabel(match)}</span>
                       )}
                     </div>
                     {match.scores[0] && (
                       <p
                         className={`mt-0.5 font-mono text-xs ${
                           match.scores[0].us > match.scores[0].them
-                            ? 'text-green-600 font-semibold'
-                            : 'text-red-500'
+                            ? 'text-success font-semibold'
+                            : 'text-loss'
                         }`}
                       >
                         {match.scores[0].us}-{match.scores[0].them}
@@ -257,12 +257,12 @@ export default function MatchTimeline({ matches, isLoggedIn, onMatchUpdated }: P
                     <div className="ml-2 flex gap-1">
                       {deletingId === match.id ? (
                         <>
-                          <span className="self-center text-xs text-gray-500">삭제할까요?</span>
+                          <span className="self-center text-xs text-muted">삭제할까요?</span>
                           <button
                             type="button"
                             onClick={() => deleteMatch(match.id)}
                             disabled={deleting}
-                            className="rounded-lg bg-red-500 px-2 py-1 text-xs text-white hover:bg-red-400 disabled:opacity-50 transition-colors"
+                            className="rounded-lg bg-red-500 dark:bg-red-700 px-2 py-1 text-xs text-white hover:bg-red-400 dark:hover:bg-red-800 disabled:opacity-50 transition-colors"
                           >
                             {deleting ? '…' : '확인'}
                           </button>
@@ -270,7 +270,7 @@ export default function MatchTimeline({ matches, isLoggedIn, onMatchUpdated }: P
                             type="button"
                             onClick={() => setDeletingId(null)}
                             disabled={deleting}
-                            className="rounded-lg border border-gray-300 px-2 py-1 text-xs text-gray-600 hover:bg-gray-50 transition-colors"
+                            className="rounded-lg border border-field px-2 py-1 text-xs text-secondary hover:bg-inset transition-colors"
                           >
                             취소
                           </button>
@@ -280,7 +280,7 @@ export default function MatchTimeline({ matches, isLoggedIn, onMatchUpdated }: P
                           <button
                             type="button"
                             onClick={() => startEdit(match)}
-                            className="rounded-lg px-2 py-1 text-xs text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
+                            className="rounded-lg px-2 py-1 text-xs text-caption hover:bg-soft hover:text-secondary transition-colors"
                             aria-label="경기 수정"
                           >
                             수정
@@ -288,7 +288,7 @@ export default function MatchTimeline({ matches, isLoggedIn, onMatchUpdated }: P
                           <button
                             type="button"
                             onClick={() => setDeletingId(match.id)}
-                            className="rounded-lg px-2 py-1 text-xs text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
+                            className="rounded-lg px-2 py-1 text-xs text-caption hover:bg-error-panel hover:text-loss transition-colors"
                             aria-label="경기 삭제"
                           >
                             삭제

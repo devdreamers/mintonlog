@@ -41,14 +41,14 @@ export default function PartnerShareButton({ tournament, matches }: Props) {
     <button
       type="button"
       onClick={handleShare}
-      className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-violet-500 hover:bg-violet-50 hover:text-violet-700 transition-colors"
+      className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-accent-soft hover:bg-accent-panel hover:text-accent-strong transition-colors"
     >
       {copied ? (
         <>
           <svg className="h-4 w-4 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
           </svg>
-          <span className="text-green-600 text-xs">링크 복사됨</span>
+          <span className="text-success text-xs">링크 복사됨</span>
         </>
       ) : (
         <>

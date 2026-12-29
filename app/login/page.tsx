@@ -15,7 +15,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#1a1a2e] px-6">
+    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-header px-6">
       {/* Background glow blobs */}
       <div className="pointer-events-none absolute -top-32 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-violet-600/20 blur-3xl" />
       <div className="pointer-events-none absolute bottom-0 right-0 h-64 w-64 rounded-full bg-violet-800/20 blur-3xl" />
@@ -31,7 +31,7 @@ export default function LoginPage() {
           <h1 className="text-3xl font-bold tracking-tight text-white">
             Minton<span className="text-violet-400">Log</span>
           </h1>
-          <p className="mt-2 text-sm text-gray-400">
+          <p className="mt-2 text-sm text-caption">
             배드민턴 대회 기록을 한 곳에서
           </p>
         </div>
@@ -64,7 +64,7 @@ export default function LoginPage() {
           Google로 계속하기
         </button>
 
-        <p className="mt-5 text-center text-xs text-gray-600">
+        <p className="mt-5 text-center text-xs text-secondary">
           로그인 시 서비스 이용약관에 동의하는 것으로 간주됩니다
         </p>
       </div>

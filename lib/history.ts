@@ -12,7 +12,22 @@ export const scopeOptions = ['전국', '지역', '미지정']
 
 const awards = new Set(['1위', '2위', '3위', '우승', '준우승', '공동3위'])
 
-export function selectTournaments(items: Tournament[], params: HistoryParams) {
+export type HistoryItem = Pick<Tournament, 'id' | 'name' | 'date' | 'event' | 'scope' | 'placement' | 'category'> & {
+  venue?: Tournament['venue']
+}
+
+export function filterQuery({ year, event, scope, award }: {
+  year: string; event: string; scope: string; award?: boolean
+}) {
+  const params = new URLSearchParams()
+  if (year) params.set('year', year)
+  if (event) params.set('event', event)
+  if (scope) params.set('scope', scope)
+  if (award) params.set('award', '1')
+  return params
+}
+
+export function selectTournaments<T extends HistoryItem>(items: T[], params: HistoryParams) {
   const years = [...new Set(items.map(t => t.date.slice(0, 4)))].sort().reverse()
   const year = params.year && years.includes(params.year) ? params.year : ''
   const event = params.event && ['혼복', '여복', '남복'].includes(params.event) ? params.event : ''
@@ -27,7 +42,7 @@ export function selectTournaments(items: Tournament[], params: HistoryParams) {
   return { selected, label, filters: { years, year, event, scope } }
 }
 
-export function history(items: Tournament[], params: HistoryParams) {
+export function history(items: HistoryItem[], params: HistoryParams) {
   const { selected, label, filters } = selectTournaments(items, params)
   const award = params.award === '1' || params.event === 'award'
   const stats = computeStats(selected.map(t => t.placement))

@@ -1,7 +1,15 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import './globals.css'
 import NavBar from '@/components/NavBar'
+
+export const viewport: Viewport = {
+  colorScheme: 'light dark',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#1a1a2e' },
+    { media: '(prefers-color-scheme: dark)', color: '#161625' },
+  ],
+}
 
 export const metadata: Metadata = {
   title: 'MintonLog — 배드민턴 대회 이력',
@@ -20,7 +28,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ko">
-      <body className="bg-gray-50 min-h-screen overflow-x-hidden">
+      <body className="bg-canvas min-h-screen overflow-x-hidden">
         <NavBar />
         {children}
       </body>

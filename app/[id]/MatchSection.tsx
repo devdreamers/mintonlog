@@ -38,14 +38,14 @@ export default function MatchSection({
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-400">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-caption">
           경기 기록
         </h2>
         {isLoggedIn && !showForm && (
           <button
             type="button"
             onClick={() => setShowForm(true)}
-            className="rounded-lg bg-violet-100 px-3 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-200 transition-colors"
+            className="rounded-lg bg-accent-badge px-3 py-1 text-xs font-semibold text-accent-strong hover:bg-accent-hover transition-colors"
           >
             + 경기 추가
           </button>

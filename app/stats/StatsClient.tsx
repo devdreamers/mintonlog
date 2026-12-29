@@ -32,12 +32,12 @@ interface Props {
 
 // ── Event colors ───────────────────────────────────────────────────────────
 const EVENT_COLORS: Record<string, string> = {
-  여복: '#7c3aed', 혼복: '#10b981', 남복: '#3b82f6', 남단: '#f59e0b', 여단: '#ec4899',
+  여복: 'var(--chart-violet)', 혼복: '#10b981', 남복: '#3b82f6', 남단: '#f59e0b', 여단: '#ec4899',
 }
 
 // ── SVG Line Chart ─────────────────────────────────────────────────────────
 function LineChart({ data }: { data: { label: string; value: number }[] }) {
-  if (data.length === 0) return <p className="py-6 text-center text-sm text-gray-400">데이터가 없어요</p>
+  if (data.length === 0) return <p className="py-6 text-center text-sm text-caption">데이터가 없어요</p>
 
   const W = 320, H = 120
   const pad = { top: 20, right: 16, bottom: 28, left: 32 }
@@ -58,23 +58,23 @@ function LineChart({ data }: { data: { label: string; value: number }[] }) {
         const y = pad.top + (1 - v / 100) * iH
         return (
           <g key={v}>
-            <line x1={pad.left} y1={y} x2={W - pad.right} y2={y} stroke="#e5e7eb" strokeWidth="1" />
-            <text x={pad.left - 4} y={y + 3.5} textAnchor="end" fill="#9ca3af" fontSize="8">
+            <line x1={pad.left} y1={y} x2={W - pad.right} y2={y} stroke="var(--color-line)" strokeWidth="1" />
+            <text x={pad.left - 4} y={y + 3.5} textAnchor="end" fill="var(--color-caption)" fontSize="8">
               {v}%
             </text>
           </g>
         )
       })}
       {n > 1 && (
-        <polyline points={polyline} fill="none" stroke="#7c3aed" strokeWidth="2" strokeLinejoin="round" />
+        <polyline points={polyline} fill="none" stroke="var(--chart-violet)" strokeWidth="2" strokeLinejoin="round" />
       )}
       {pts.map((p, i) => (
         <g key={i}>
-          <circle cx={p.x} cy={p.y} r="4" fill="#7c3aed" stroke="white" strokeWidth="1.5" />
-          <text x={p.x} y={p.y - 7} textAnchor="middle" fill="#374151" fontSize="8" fontWeight="600">
+          <circle cx={p.x} cy={p.y} r="4" fill="var(--chart-violet)" stroke="var(--color-surface)" strokeWidth="1.5" />
+          <text x={p.x} y={p.y - 7} textAnchor="middle" fill="var(--color-body)" fontSize="8" fontWeight="600">
             {p.value}%
           </text>
-          <text x={p.x} y={H - 4} textAnchor="middle" fill="#9ca3af" fontSize="7.5">
+          <text x={p.x} y={H - 4} textAnchor="middle" fill="var(--color-caption)" fontSize="7.5">
             {p.label}
           </text>
         </g>
@@ -113,11 +113,11 @@ function DonutChart({ data }: { data: { label: string; count: number; color: str
       <div className="flex min-w-0 grow basis-28 flex-col gap-1.5 text-xs">
         {segs.map(s => (
           <div key={s.label} className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5">
-            <span className="flex items-center gap-1.5 whitespace-nowrap text-gray-600">
+            <span className="flex items-center gap-1.5 whitespace-nowrap text-secondary">
               <span className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: s.color }} />
               {s.label}
             </span>
-            <span className="ml-auto whitespace-nowrap tabular-nums text-gray-500">
+            <span className="ml-auto whitespace-nowrap tabular-nums text-muted">
               {s.count}회 ({Math.round((s.count / total) * 100)}%)
             </span>
           </div>
@@ -129,8 +129,8 @@ function DonutChart({ data }: { data: { label: string; count: number; color: str
 
 // ── Win rate badge ─────────────────────────────────────────────────────────
 function WinRateBadge({ rate }: { rate: number | null }) {
-  if (rate === null) return <span className="text-xs text-gray-400">-</span>
-  const color = rate >= 60 ? 'text-violet-600' : rate >= 40 ? 'text-gray-600' : 'text-red-500'
+  if (rate === null) return <span className="text-xs text-caption">-</span>
+  const color = rate >= 60 ? 'text-accent' : rate >= 40 ? 'text-secondary' : 'text-loss'
   return <span className={`text-sm font-bold ${color}`}>{rate}%</span>
 }
 
@@ -154,8 +154,8 @@ export default function StatsClient({
   return (
     <main>
       {/* ── Summary cards ── */}
-      <div className="bg-[#1a1a2e] px-5 pb-8 pt-6">
-        <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-gray-400">{label} 통계</p>
+      <div className="bg-header px-5 pb-8 pt-6">
+        <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-caption">{label} 통계</p>
         <div className="grid grid-cols-2 gap-3">
           {[
             { label: '총 참가대회', value: `${summary.total}회` },
@@ -171,7 +171,7 @@ export default function StatsClient({
             },
           ].map(({ label, value, detail }) => (
             <div key={label} className="rounded-xl bg-white/10 px-4 py-3">
-              <p className="text-xs text-gray-400">{label}</p>
+              <p className="text-xs text-caption">{label}</p>
               <p className="mt-1 text-xl font-bold text-white">{value}</p>
               {detail && <p className="mt-1 break-keep text-xs text-gray-300">{detail}</p>}
             </div>
@@ -182,7 +182,7 @@ export default function StatsClient({
       <FilterChips {...filters} />
 
       {/* ── Tabs ── */}
-      <div className="sticky top-0 z-10 flex border-b border-gray-200 bg-white">
+      <div className="sticky top-0 z-10 flex border-b border-line bg-surface">
         {TABS.map((t) => (
           <button
             key={t}
@@ -190,8 +190,8 @@ export default function StatsClient({
             onClick={() => setTab(t)}
             className={`flex-1 py-3 text-xs font-semibold transition-colors ${
               tab === t
-                ? 'border-b-2 border-violet-600 text-violet-600'
-                : 'text-gray-500 hover:text-gray-700'
+                ? 'border-b-2 border-accent text-accent'
+                : 'text-muted hover:text-body'
             }`}
           >
             {t}
@@ -205,55 +205,55 @@ export default function StatsClient({
         {tab === '경기분석' && (
           <>
             {/* 승률 변화 추이 */}
-            <div className="rounded-2xl bg-white p-4 shadow-sm">
-              <p className="mb-1 font-semibold text-gray-800">승률 변화 추이</p>
-              <p className="mb-3 text-xs text-gray-400">최근 {chartData.length}개 대회의 경기 승률</p>
+            <div className="rounded-2xl bg-surface p-4 shadow-sm">
+              <p className="mb-1 font-semibold text-strong">승률 변화 추이</p>
+              <p className="mb-3 text-xs text-caption">최근 {chartData.length}개 대회의 경기 승률</p>
               <LineChart data={chartData} />
             </div>
 
             {/* 평균 득점차 + 종목 비율 */}
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3">
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
-                <p className="text-xs text-gray-400">평균 득점차</p>
+              <div className="rounded-2xl bg-surface p-4 shadow-sm">
+                <p className="text-xs text-caption">평균 득점차</p>
                 {avgScoreDiff !== null ? (
                   <>
-                    <p className={`mt-2 text-3xl font-bold ${avgScoreDiff >= 0 ? 'text-violet-600' : 'text-red-500'}`}>
+                    <p className={`mt-2 text-3xl font-bold ${avgScoreDiff >= 0 ? 'text-accent' : 'text-loss'}`}>
                       {avgScoreDiff > 0 ? '+' : ''}{avgScoreDiff}
-                      <span className="text-base font-normal text-gray-500"> 점</span>
+                      <span className="text-base font-normal text-muted"> 점</span>
                     </p>
-                    <p className="mt-1 text-xs text-gray-400">
+                    <p className="mt-1 text-xs text-caption">
                       {avgScoreDiff >= 0 ? '평균적으로 앞섬' : '평균적으로 뒤짐'}
                     </p>
                   </>
                 ) : (
-                  <p className="mt-2 text-sm text-gray-400">데이터 없음</p>
+                  <p className="mt-2 text-sm text-caption">데이터 없음</p>
                 )}
               </div>
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
-                <p className="mb-2 text-xs text-gray-400">종목 비율</p>
+              <div className="rounded-2xl bg-surface p-4 shadow-sm">
+                <p className="mb-2 text-xs text-caption">종목 비율</p>
                 {donutData.length > 0 ? (
                   <DonutChart data={donutData} />
                 ) : (
-                  <p className="text-sm text-gray-400">데이터 없음</p>
+                  <p className="text-sm text-caption">데이터 없음</p>
                 )}
               </div>
             </div>
 
             {/* 행운의 체육관 */}
             {venueStats.length > 0 && (
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
+              <div className="rounded-2xl bg-surface p-4 shadow-sm">
                 <div className="mb-3 flex items-center gap-2">
                   <span className="text-base">📍</span>
-                  <p className="font-semibold text-gray-800">행운의 체육관</p>
+                  <p className="font-semibold text-strong">행운의 체육관</p>
                 </div>
                 <div className="flex flex-col gap-2">
                   {venueStats.slice(0, 3).map((v, i) => (
-                    <div key={v.venue} className="flex items-center justify-between rounded-xl bg-gray-50 px-3 py-2.5">
+                    <div key={v.venue} className="flex items-center justify-between rounded-xl bg-inset px-3 py-2.5">
                       <div className="flex items-center gap-2">
                         <span className="text-base">{i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'}</span>
                         <div>
-                          <p className="text-sm font-semibold text-gray-800">{v.venue}</p>
-                          <p className="text-xs text-gray-400">{v.wins}승 {v.losses}패</p>
+                          <p className="text-sm font-semibold text-strong">{v.venue}</p>
+                          <p className="text-xs text-caption">{v.wins}승 {v.losses}패</p>
                         </div>
                       </div>
                       <WinRateBadge rate={v.winRate} />
@@ -270,22 +270,22 @@ export default function StatsClient({
 
         {/* ══════════════════════════════════════════ 파트너분석 */}
         {tab === '파트너분석' && (
-          <div className="rounded-2xl bg-white p-4 shadow-sm">
-            <p className="mb-3 font-semibold text-gray-800">파트너별 전적</p>
+          <div className="rounded-2xl bg-surface p-4 shadow-sm">
+            <p className="mb-3 font-semibold text-strong">파트너별 전적</p>
             {partnerStats.length === 0 ? (
-              <p className="py-6 text-center text-sm text-gray-400">파트너 정보가 없어요</p>
+              <p className="py-6 text-center text-sm text-caption">파트너 정보가 없어요</p>
             ) : (
               <div className="flex flex-col gap-2">
                 {partnerStats.map((p, i) => (
-                  <div key={p.partner} className="rounded-xl bg-gray-50 px-3 py-3">
+                  <div key={p.partner} className="rounded-xl bg-inset px-3 py-3">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-gray-400">{i + 1}위</span>
-                        <p className="text-sm font-semibold text-gray-800">{p.partner}</p>
+                        <span className="text-xs font-bold text-caption">{i + 1}위</span>
+                        <p className="text-sm font-semibold text-strong">{p.partner}</p>
                       </div>
                       <WinRateBadge rate={p.winRate} />
                     </div>
-                    <p className="mt-1 text-xs text-gray-400">
+                    <p className="mt-1 text-xs text-caption">
                       대회 {p.tournaments}회 · {p.wins}승 {p.losses}패
                     </p>
                   </div>
