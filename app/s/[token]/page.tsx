@@ -91,7 +91,7 @@ export default async function SharedPage({
       ...(tab === '파트너분석' ? { partner } : {}),
     }))
     const charts = tab === '경기분석' ? analysis : {
-      summary: analysis.summary, chartData: [], avgScoreDiff: null, eventBreakdown: [], venueStats: [],
+      summary: analysis.summary, chartData: [], avgScoreDiff: null, closeMatches: null, eventBreakdown: [], venueStats: [],
     }
     return (
       <StatsClient {...charts} label={label} filters={{ ...filters, years: locked ? [] : filters.years }}

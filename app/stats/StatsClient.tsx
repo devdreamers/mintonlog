@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import ShareButton from '@/components/ShareButton'
 import { analysisPrefixes, filterQuery, type SharedTab } from '@/lib/history'
 import FilterChips from '@/components/FilterChips'
@@ -25,6 +25,7 @@ interface Props {
   summary: Summary
   chartData: { label: string; value: number }[]
   avgScoreDiff: number | null
+  closeMatches: { wins: number; losses: number; rate: number | null } | null
   eventBreakdown: { event: string; count: number }[]
   venueStats: { venue: string; appearances: number; wins: number; losses: number; total: number; winRate: number }[]
   partnerStats: PartnerStats
@@ -40,50 +41,69 @@ const EVENT_COLORS: Record<string, string> = {
 }
 
 // ── SVG Line Chart ─────────────────────────────────────────────────────────
-function LineChart({ data }: { data: { label: string; value: number }[] }) {
-  if (data.length === 0) return <p className="py-6 text-center text-sm text-caption">데이터가 없어요</p>
+function signed(value: number) {
+  return (value > 0 ? '+' : '') + value.toFixed(1)
+}
 
-  const W = 320, H = 120
-  const pad = { top: 20, right: 16, bottom: 28, left: 32 }
-  const iW = W - pad.left - pad.right
-  const iH = H - pad.top - pad.bottom
-  const n = data.length
+function LineChart({ data }: { data: Props['chartData'] }) {
+  const gradient = useId()
+  if (!data.length) return <p className="py-6 text-center text-sm text-muted">점수가 기록된 경기가 없어요.</p>
 
+  const values = data.map(d => d.value)
+  const step = Math.max(1, Math.ceil(Math.max(...values.map(Math.abs)) / 3))
+  const high = Math.max(1, Math.ceil(Math.max(...values) / step))
+  const low = Math.min(-1, Math.floor(Math.min(...values) / step))
+  const ticks = Array.from({ length: high - low + 1 }, (_, i) => (high - i) * step)
+  const y = (value: number) => 18 + 110 * (high - value / step) / (high - low)
   const pts = data.map((d, i) => ({
-    x: pad.left + (n === 1 ? iW / 2 : (i / (n - 1)) * iW),
-    y: pad.top + (1 - d.value / 100) * iH,
-    ...d,
+    ...d, x: data.length === 1 ? 170 : 40 + i * 260 / (data.length - 1), y: y(d.value),
   }))
-  const polyline = pts.map((p) => `${p.x},${p.y}`).join(' ')
+  const zero = high / (high - low)
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full">
-      {[0, 50, 100].map((v) => {
-        const y = pad.top + (1 - v / 100) * iH
-        return (
-          <g key={v}>
-            <line x1={pad.left} y1={y} x2={W - pad.right} y2={y} stroke="var(--color-line)" strokeWidth="1" />
-            <text x={pad.left - 4} y={y + 3.5} textAnchor="end" fill="var(--color-caption)" fontSize="8">
-              {v}%
-            </text>
-          </g>
-        )
-      })}
-      {n > 1 && (
-        <polyline points={polyline} fill="none" stroke="var(--chart-violet)" strokeWidth="2" strokeLinejoin="round" />
-      )}
+    <svg viewBox="0 0 320 160" className="w-full" role="img"
+      aria-label={data.map(d => d.label + ' ' + signed(d.value) + '점').join(', ')}>
+      <defs>
+        <linearGradient id={gradient} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="18" y2="128">
+          <stop offset={zero} stopColor="var(--chart-violet)" />
+          <stop offset={zero} stopColor="var(--color-loss)" />
+        </linearGradient>
+      </defs>
+      {ticks.map(v => (
+        <g key={v}>
+          <line x1="26" x2="307" y1={y(v)} y2={y(v)} stroke={v === 0 ? 'var(--color-muted)' : 'var(--color-line)'}
+            strokeDasharray={v === 0 ? '4 3' : undefined} />
+          <text x="22" y={y(v) + 3} textAnchor="end" fill="var(--color-muted)" fontSize="9">{v}</text>
+        </g>
+      ))}
+      {pts.length > 1 && <polyline points={pts.map(p => p.x + ',' + p.y).join(' ')}
+        fill="none" stroke={'url(#' + gradient + ')'} strokeWidth="2.5" strokeLinejoin="round" />}
       {pts.map((p, i) => (
-        <g key={i}>
-          <circle cx={p.x} cy={p.y} r="4" fill="var(--chart-violet)" stroke="var(--color-surface)" strokeWidth="1.5" />
-          <text x={p.x} y={p.y - 7} textAnchor="middle" fill="var(--color-body)" fontSize="8" fontWeight="600">
-            {p.value}%
-          </text>
-          <text x={p.x} y={H - 4} textAnchor="middle" fill="var(--color-caption)" fontSize="7.5">
-            {p.label}
-          </text>
+        <g key={i} fill={p.value < 0 ? 'var(--color-loss)' : 'var(--chart-violet)'}>
+          <circle cx={p.x} cy={p.y} r="4" stroke="var(--color-surface)" strokeWidth="1.5" />
+          <text x={p.x} y={p.y + (p.value < 0 ? 14 : -8)} textAnchor="middle" fontSize="10" fontWeight="600"
+            stroke="var(--color-surface)" strokeWidth="3" paintOrder="stroke">{signed(p.value)}</text>
+          <text x={p.x} y="156" textAnchor="middle" fill="var(--color-muted)" fontSize="9">{p.label}</text>
         </g>
       ))}
     </svg>
+  )
+}
+
+function CloseMatchCard({ wins, losses, rate }: NonNullable<Props['closeMatches']>) {
+  const total = wins + losses
+  const message = total < 3 || rate === null ? '데이터가 부족해요'
+    : rate >= 70 ? '접전에 강해요'
+    : rate >= 50 ? '접전에서 우세해요'
+    : rate >= 30 ? '조금만 더 집중해요' : '뒷심을 키워봐요'
+  return (
+    <div className="rounded-2xl bg-surface p-4 shadow-sm">
+      <p className="text-sm font-semibold text-strong">접전 승률</p>
+      <p className="mt-1 text-xs text-muted">3점 차 이내 경기</p>
+      <p className="mt-3 text-3xl font-bold text-accent">{rate === null ? '—' : rate + '%'}</p>
+      <p className="mt-1 break-keep text-xs text-secondary">{total}경기 · {wins}승 {losses}패</p>
+      <p className="mt-2 break-keep text-xs text-muted">{message}</p>
+    </div>
   )
 }
 
@@ -144,7 +164,7 @@ type Tab = (typeof TABS)[number]
 
 // ── Main component ─────────────────────────────────────────────────────────
 export default function StatsClient({
-  summary, chartData, avgScoreDiff, eventBreakdown,
+  summary, chartData, avgScoreDiff, closeMatches, eventBreakdown,
   venueStats, partnerStats, opponentStats, seasonStats, filters, label, shared,
 }: Props) {
   const [activeTab, setTab] = useState<Tab>('경기분석')
@@ -225,31 +245,19 @@ export default function StatsClient({
         {/* ══════════════════════════════════════════ 경기분석 */}
         {tab === '경기분석' && (
           <>
-            {/* 승률 변화 추이 */}
             <div className="rounded-2xl bg-surface p-4 shadow-sm">
-              <p className="mb-1 font-semibold text-strong">승률 변화 추이</p>
-              <p className="mb-3 text-xs text-caption">최근 {chartData.length}개 대회의 경기 승률</p>
+              <h2 className="font-semibold text-strong">평균 득점차 변화 추이</h2>
+              <div className="mb-3 mt-1 flex flex-wrap items-center justify-between gap-1 text-xs text-muted">
+                <span>{chartData.length ? '최근 ' + chartData.length + '개 대회' : '점수 기록 기준'}</span>
+                <span>전체 평균 <strong className={avgScoreDiff !== null && avgScoreDiff < 0 ? 'text-loss' : 'text-accent'}>
+                  {avgScoreDiff === null ? '—' : signed(avgScoreDiff) + '점'}
+                </strong></span>
+              </div>
               <LineChart data={chartData} />
             </div>
 
-            {/* 평균 득점차 + 종목 비율 */}
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3">
-              <div className="rounded-2xl bg-surface p-4 shadow-sm">
-                <p className="text-xs text-caption">평균 득점차</p>
-                {avgScoreDiff !== null ? (
-                  <>
-                    <p className={`mt-2 text-3xl font-bold ${avgScoreDiff >= 0 ? 'text-accent' : 'text-loss'}`}>
-                      {avgScoreDiff > 0 ? '+' : ''}{avgScoreDiff}
-                      <span className="text-base font-normal text-muted"> 점</span>
-                    </p>
-                    <p className="mt-1 text-xs text-caption">
-                      {avgScoreDiff >= 0 ? '평균적으로 앞섬' : '평균적으로 뒤짐'}
-                    </p>
-                  </>
-                ) : (
-                  <p className="mt-2 text-sm text-caption">데이터 없음</p>
-                )}
-              </div>
+              {closeMatches && <CloseMatchCard {...closeMatches} />}
               <div className="rounded-2xl bg-surface p-4 shadow-sm">
                 <p className="mb-2 text-xs text-caption">종목 비율</p>
                 {donutData.length > 0 ? (

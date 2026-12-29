@@ -32,18 +32,36 @@ export function matchAnalysis(tournaments: (HistoryItem & Partial<Pick<Tournamen
   const winRate = matches.length > 0 ? Math.round((totalWins / matches.length) * 100) : 0
   const podium = podiumStats(tournaments.map((t) => t.placement))
 
-  // Avg score diff
-  const scored = matches.filter((m) => m.scores?.[0])
-  const avgScoreDiff =
-    scored.length > 0
-      ? +(scored.reduce((s, m) => s + (m.scores[0].us - m.scores[0].them), 0) / scored.length).toFixed(1)
-      : null
-
-  // Win rate trend: last 6 tournaments with match data
-  const chartData = tStats
-    .filter((t) => t.total > 0)
-    .slice(-6)
-    .map((t) => ({ label: t.date.slice(5).replace('-', '/'), value: t.winRate! }))
+  // Each scored match has equal weight, even when it contains multiple games.
+  let totalDiff = 0, scored = 0, closeWins = 0, closeLosses = 0
+  const trend = []
+  for (const t of tournaments) {
+    let diffSum = 0, count = 0
+    for (const { scores, result } of byTid[t.id] ?? []) {
+      if (!Array.isArray(scores) || !scores.length || scores.some(g =>
+        !g || !Number.isInteger(g.us) || !Number.isInteger(g.them) ||
+        g.us < 0 || g.them < 0 || g.us === g.them
+      )) continue
+      const diff = scores.reduce((sum, g) => sum + g.us - g.them, 0)
+      diffSum += diff
+      count++
+      if (Math.abs(diff) <= 3) {
+        if (result === 'win') closeWins++
+        else closeLosses++
+      }
+    }
+    if (!count) continue
+    totalDiff += diffSum
+    scored += count
+    trend.push({ label: t.date.slice(5).replace('-', '/'), value: +(diffSum / count).toFixed(1) })
+  }
+  const chartData = trend.slice(-6)
+  const avgScoreDiff = scored ? +(totalDiff / scored).toFixed(1) : null
+  const closeTotal = closeWins + closeLosses
+  const closeMatches = {
+    wins: closeWins, losses: closeLosses,
+    rate: closeTotal ? Math.round(100 * closeWins / closeTotal) : null,
+  }
 
   // Event breakdown
   const eventMap: Record<string, number> = Object.create(null)
@@ -75,7 +93,7 @@ export function matchAnalysis(tournaments: (HistoryItem & Partial<Pick<Tournamen
     tStats,
     analysis: {
       summary: { ...podium, totalMatches: matches.length, totalWins, totalLosses, winRate },
-      chartData, avgScoreDiff, eventBreakdown, venueStats,
+      chartData, avgScoreDiff, closeMatches, eventBreakdown, venueStats,
     },
   }
 }
