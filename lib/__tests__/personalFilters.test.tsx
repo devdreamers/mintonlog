@@ -52,13 +52,13 @@ it('1000행 이후의 기록도 빠짐없이 조회한다', async () => {
   expect(rows).toEqual(data)
 })
 
-it('연도 선택 시 최근 6개 대회부터 화살표와 스와이프로 이동하고 필터 변경 시 초기화한다', () => {
+it('연도 선택 시 최근 6개 대회부터 고정 눈금으로 화살표와 스크롤로 이동하고 필터 변경 시 초기화한다', () => {
   const rows = Array.from({ length: 7 }, (_, i) => ({
     ...tournaments[0], date: '2025-01-0' + (i + 1), id: String(i),
   }))
   const matches = rows.map(t => ({
-    tournament_id: t.id, id: t.id, result: 'win' as const, round: '결승',
-    opponent1: null, opponent2: null, opponent_team: null, scores: [{ game: 1, us: 25, them: 21 }],
+    tournament_id: t.id, id: t.id, result: t.id === '6' ? 'loss' as const : 'win' as const, round: '결승',
+    opponent1: null, opponent2: null, opponent_team: null, scores: [{ game: 1, us: 25, them: t.id === '6' ? 13 : 21 }],
   }))
   const stats = () => <PersonalStats tournaments={rows} matches={matches} />
   const view = render(stats())
@@ -67,12 +67,25 @@ it('연도 선택 시 최근 6개 대회부터 화살표와 스와이프로 이�
   view.rerender(stats())
   expect(screen.getByText('최근 6개 대회')).toBeVisible()
   expect(screen.queryByText('01/01')).toBeNull()
-  fireEvent.click(screen.getByLabelText('이전 대회 보기'))
-  expect(screen.getByText('01/01')).toBeInTheDocument()
-  expect(screen.getByLabelText('이전 대회 보기')).toBeDisabled()
   const chart = screen.getByRole('img', { name: /대회별 평균 득점차/ })
-  fireEvent.touchStart(chart, { touches: [{ clientX: 160, clientY: 100 }] })
-  fireEvent.touchEnd(chart, { touches: [], changedTouches: [{ clientX: 50, clientY: 100 }] })
+  const ticks = () => Array.from(chart.querySelectorAll(':scope > g > text'), el => el.textContent)
+  expect(ticks()).toEqual(['4', '0', '-4', '-8', '-12'])
+  const track = screen.getByLabelText(/2025-01-01 .* 대회 정보/).parentElement!
+  Object.defineProperties(track, { clientWidth: { value: 300 }, scrollWidth: { value: 350 } })
+  fireEvent.click(screen.getByLabelText('이전 대회 보기'))
+  expect(screen.getByText('전체 7개 중 1–6번째')).toBeVisible()
+  expect(screen.getByText('01/01')).toBeInTheDocument()
+  expect(screen.getByText('01/06')).toBeInTheDocument()
+  expect(screen.queryByText('01/07')).toBeNull()
+  expect(ticks()).toEqual(['4', '0', '-4', '-8', '-12'])
+  expect(screen.getByLabelText('이전 대회 보기')).toBeDisabled()
+  fireEvent.click(screen.getByLabelText(/2025-01-01 .* 대회 정보/))
+  expect(screen.getByRole('tooltip')).toHaveTextContent('2025-01-01')
+  fireEvent.scroll(track, { target: { scrollLeft: 25 } })
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  expect(chart.querySelectorAll('rect')).toHaveLength(7)
+  fireEvent.scroll(track, { target: { scrollLeft: 50 } })
+  expect(chart.querySelectorAll('rect')).toHaveLength(6)
   expect(screen.getByText('01/07')).toBeInTheDocument()
   fireEvent.click(screen.getByLabelText('이전 대회 보기'))
   fireEvent.change(screen.getByLabelText('종목'), { target: { value: '혼복' } })
