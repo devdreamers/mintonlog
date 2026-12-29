@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { podiumStats } from '@/lib/stats'
+import { matchAnalysis } from '@/lib/matchAnalysis'
 import { selectTournaments, type HistoryParams } from '@/lib/history'
 import { opponents } from '@/lib/opponents'
 import StatsClient from './StatsClient'
@@ -34,65 +34,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
     }
   }
 
-  // Group matches by tournament
-  const byTid: Record<string, Match[]> = {}
-  for (const m of matches) {
-    if (!byTid[m.tournament_id]) byTid[m.tournament_id] = []
-    byTid[m.tournament_id].push(m)
-  }
-
-  // Per-tournament stats
-  const tStats = tournaments.map((t) => {
-    const ms = byTid[t.id] ?? []
-    const wins = ms.filter((m) => m.result === 'win').length
-    const losses = ms.filter((m) => m.result === 'loss').length
-    return {
-      id: t.id, name: t.name, date: t.date, event: t.event, scope: t.scope,
-      venue: t.venue, partner: t.partner, placement: t.placement,
-      wins, losses, total: ms.length,
-      winRate: ms.length > 0 ? Math.round((wins / ms.length) * 100) : null,
-    }
-  })
-
-  // Summary
-  const totalWins = matches.filter((m) => m.result === 'win').length
-  const totalLosses = matches.filter((m) => m.result === 'loss').length
-  const winRate = matches.length > 0 ? Math.round((totalWins / matches.length) * 100) : 0
-  const podium = podiumStats(tournaments.map((t) => t.placement))
-
-  // Avg score diff
-  const scored = matches.filter((m) => m.scores?.[0])
-  const avgScoreDiff =
-    scored.length > 0
-      ? +(scored.reduce((s, m) => s + (m.scores[0].us - m.scores[0].them), 0) / scored.length).toFixed(1)
-      : null
-
-  // Win rate trend: last 6 tournaments with match data
-  const chartData = tStats
-    .filter((t) => t.total > 0)
-    .slice(-6)
-    .map((t) => ({ label: t.date.slice(5).replace('-', '/'), value: t.winRate! }))
-
-  // Event breakdown
-  const eventMap: Record<string, number> = {}
-  for (const t of tournaments) if (t.event) eventMap[t.event] = (eventMap[t.event] || 0) + 1
-  const eventBreakdown = Object.entries(eventMap)
-    .map(([event, count]) => ({ event, count }))
-    .sort((a, b) => b.count - a.count)
-
-  // Venue stats
-  const venueMap: Record<string, { wins: number; losses: number }> = {}
-  for (const m of matches) {
-    const t = tournaments.find((t) => t.id === m.tournament_id)
-    if (t?.venue) {
-      if (!venueMap[t.venue]) venueMap[t.venue] = { wins: 0, losses: 0 }
-      if (m.result === 'win') venueMap[t.venue].wins++
-      else venueMap[t.venue].losses++
-    }
-  }
-  const venueStats = Object.entries(venueMap)
-    .map(([venue, s]) => ({ venue, ...s, total: s.wins + s.losses, winRate: Math.round((s.wins / (s.wins + s.losses)) * 100) }))
-    .sort((a, b) => b.winRate - a.winRate || b.total - a.total)
+  const { tStats, analysis } = matchAnalysis(tournaments, matches)
 
   // Partner stats
   const partnerMap: Record<string, { tournaments: number; wins: number; losses: number }> = {}
@@ -113,11 +55,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
 
   return (
     <StatsClient
-      summary={{ ...podium, totalMatches: matches.length, totalWins, totalLosses, winRate }}
-      chartData={chartData}
-      avgScoreDiff={avgScoreDiff}
-      eventBreakdown={eventBreakdown}
-      venueStats={venueStats}
+      {...analysis}
       partnerStats={partnerStats}
       filters={filters}
       label={label}

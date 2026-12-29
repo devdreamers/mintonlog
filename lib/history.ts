@@ -8,6 +8,9 @@ export interface HistoryParams {
   award?: string
 }
 
+// Separate immutable token keys for analysis and history, even for Total.
+export const analysisPrefix = 'stats:'
+
 export const scopeOptions = ['전국', '지역', '미지정']
 
 const awards = new Set(['1위', '2위', '3위', '우승', '준우승', '공동3위'])

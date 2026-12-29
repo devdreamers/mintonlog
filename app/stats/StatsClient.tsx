@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import ShareButton from '@/components/ShareButton'
+import { analysisPrefix, filterQuery } from '@/lib/history'
 import FilterChips from '@/components/FilterChips'
 import type { Opponent } from '@/lib/opponents'
 import OpponentAnalysis from './OpponentAnalysis'
@@ -18,6 +20,7 @@ interface Summary {
 }
 
 interface Props {
+  shared?: { title: string; path: string; locked: boolean }
   summary: Summary
   chartData: { label: string; value: number }[]
   avgScoreDiff: number | null
@@ -141,9 +144,11 @@ type Tab = (typeof TABS)[number]
 // ── Main component ─────────────────────────────────────────────────────────
 export default function StatsClient({
   summary, chartData, avgScoreDiff, eventBreakdown,
-  venueStats, partnerStats, opponentStats, seasonStats, filters, label,
+  venueStats, partnerStats, opponentStats, seasonStats, filters, label, shared,
 }: Props) {
-  const [tab, setTab] = useState<Tab>('경기분석')
+  const [activeTab, setTab] = useState<Tab>('경기분석')
+  const tab = shared ? '경기분석' : activeTab
+  const query = analysisPrefix + filterQuery(filters).toString()
 
   const donutData = eventBreakdown.map((e) => ({
     label: e.event,
@@ -155,6 +160,7 @@ export default function StatsClient({
     <main>
       {/* ── Summary cards ── */}
       <div className="bg-header px-5 pb-8 pt-6">
+        {shared && <h1 className="mb-3 text-xl font-bold text-white [overflow-wrap:anywhere]">{shared.title}</h1>}
         <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-caption">{label} 통계</p>
         <div className="grid grid-cols-2 gap-3">
           {[
@@ -179,31 +185,43 @@ export default function StatsClient({
         </div>
       </div>
 
-      <FilterChips {...filters} />
+      {shared?.locked ? (
+        <p className="bg-surface px-5 py-3 text-sm font-semibold text-accent">
+          {label} <span className="ml-2 text-xs font-normal text-muted">공유 조건 고정</span>
+        </p>
+      ) : <FilterChips {...filters} sharedPath={shared?.path} />}
 
       {/* ── Tabs ── */}
-      <div className="sticky top-0 z-10 flex border-b border-line bg-surface">
-        {TABS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTab(t)}
-            className={`flex-1 py-3 text-xs font-semibold transition-colors ${
-              tab === t
-                ? 'border-b-2 border-accent text-accent'
-                : 'text-muted hover:text-body'
-            }`}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+      {!shared && (
+        <div className="sticky top-0 z-10 flex border-b border-line bg-surface">
+          {TABS.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTab(t)}
+              className={`flex-1 py-3 text-xs font-semibold transition-colors ${
+                tab === t
+                  ? 'border-b-2 border-accent text-accent'
+                  : 'text-muted hover:text-body'
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="mx-auto max-w-lg px-5 pb-24 pt-5 flex flex-col gap-4">
 
         {/* ══════════════════════════════════════════ 경기분석 */}
         {tab === '경기분석' && (
           <>
+            {!shared && (
+              <div className="flex items-center justify-between gap-2">
+                <h1 className="break-keep text-sm font-semibold text-strong">{label} 경기분석</h1>
+                <ShareButton key={query} query={query} />
+              </div>
+            )}
             {/* 승률 변화 추이 */}
             <div className="rounded-2xl bg-surface p-4 shadow-sm">
               <p className="mb-1 font-semibold text-strong">승률 변화 추이</p>

@@ -15,7 +15,7 @@ export default function NavBarClient({ name }: Props) {
 
   const search = useSearchParams()
   const filters = new URLSearchParams()
-  if (pathname === '/' || pathname === '/stats') {
+  if (pathname === '/stats') {
     for (const key of ['year', 'event', 'scope']) {
       const value = search.get(key)
       if (value && value !== 'award') filters.set(key, value)
@@ -37,19 +37,9 @@ export default function NavBarClient({ name }: Props) {
 
   return (
     <nav aria-label="Main navigation" className="flex h-13 items-center justify-between gap-2 bg-header px-3 sm:px-5">
-      <div className="flex shrink-0 items-center gap-1 sm:gap-4">
-        <Link href={pathname === '/stats' ? '/' + query : '/'} className="text-lg font-bold text-white tracking-tight">
-          Minton<span className="text-violet-400">Log</span>
-        </Link>
-        {!pathname.startsWith('/s/') && (
-          <Link
-            href={'/stats' + query}
-            className="rounded-lg px-1 sm:px-3 py-1.5 text-sm text-gray-300 hover:bg-white/10 hover:text-white transition-colors"
-          >
-            분석
-          </Link>
-        )}
-      </div>
+      <Link href={pathname === '/stats' ? '/' + query : '/'} className="shrink-0 text-lg font-bold text-white tracking-tight">
+        Minton<span className="text-violet-400">Log</span>
+      </Link>
       {name ? (
         <div className="flex min-w-0 items-center gap-2 sm:gap-4">
           <NameEditor name={name} />

@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import StatsBar from '@/components/StatsBar'
 import FilterChips from '@/components/FilterChips'
 import TournamentCard from '@/components/TournamentCard'
@@ -21,6 +22,8 @@ export default function HistoryView({ items, params, shared }: Props) {
   }
   const query = filterQuery(filters).toString()
 
+  const statsQuery = filterQuery({ ...filters, award: false }).toString()
+
   // Group by year
   const byYear: Record<string, HistoryItem[]> = {}
   for (const t of visible) {
@@ -38,12 +41,23 @@ export default function HistoryView({ items, params, shared }: Props) {
           <span className="ml-2 text-xs font-normal text-muted">공유 조건 고정</span>
         </div>
       ) : <FilterChips {...filters} sharedPath={shared?.path} />}
-      <div className="flex items-center justify-between border-b border-divider bg-surface px-4 py-1">
+      <div className="flex flex-wrap items-center justify-between border-b border-divider bg-surface px-4 py-1">
         <span className="text-xs font-medium text-muted">{filters.award ? '수상 이력' : '대회 이력'} {visible.length}건</span>
         {shared ? (
           <span className="py-1.5 text-xs text-accent">읽기 전용</span>
         ) : (
-          <ShareButton key={query} query={query} />
+          <div className="ml-auto flex max-w-full items-start justify-end gap-1">
+            <Link
+              href={statsQuery ? '/stats?' + statsQuery : '/stats'}
+              className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-accent transition-colors hover:bg-accent-panel"
+            >
+              <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+                <path d="M4 3v17h17M9 15v-4m5 4V5m5 10V8" />
+              </svg>
+              분석
+            </Link>
+            <ShareButton key={query} query={query} />
+          </div>
         )}
       </div>
       <div className="px-5 pb-24 pt-3">

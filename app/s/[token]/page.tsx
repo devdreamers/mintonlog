@@ -3,7 +3,9 @@ import { notFound } from 'next/navigation'
 import { createServiceClient } from '@/lib/supabase/server'
 import HistoryView from '@/components/HistoryView'
 import type { SharedMatch } from '@/components/SharedTournament'
-import { filterQuery, history, type HistoryItem, type HistoryParams } from '@/lib/history'
+import StatsClient from '@/app/stats/StatsClient'
+import { matchAnalysis, type Score } from '@/lib/matchAnalysis'
+import { analysisPrefix, selectTournaments, filterQuery, history, type HistoryItem, type HistoryParams } from '@/lib/history'
 
 export const metadata = { robots: { index: false, follow: false } }
 
@@ -25,18 +27,23 @@ export default async function SharedPage({
   if (lookupError) throw lookupError
   if (!settings?.user_id || typeof settings.filters !== 'string') notFound()
 
-  const locked = settings.filters !== ''
+  const isAnalysis = settings.filters.startsWith(analysisPrefix)
+  const saved = isAnalysis ? settings.filters.slice(analysisPrefix.length) : settings.filters
+  const locked = saved !== ''
   const selection: HistoryParams = locked
-    ? Object.fromEntries(new URLSearchParams(settings.filters))
+    ? Object.fromEntries(new URLSearchParams(saved))
     : await searchParams
 
   const items: HistoryItem[] = []
   const pageSize = 1000
   while (true) {
-    const { data, error } = await supabase.from('tournaments')
-      .select('id, name, date, event, scope, category, placement')
+    const table = supabase.from('tournaments')
+    const query = isAnalysis
+      ? table.select('id, name, date, event, scope, category, placement, venue')
+      : table.select('id, name, date, event, scope, category, placement')
+    const { data, error } = await query
       .eq('user_id', settings.user_id)
-      .order('date', { ascending: false })
+      .order('date', { ascending: isAnalysis })
       .order('id')
       .range(items.length, items.length + pageSize - 1)
     if (error) throw error
@@ -44,33 +51,52 @@ export default async function SharedPage({
     if (data.length < pageSize) break
   }
 
-  const { visible, filters } = history(items, selection)
-  // Never silently drop a saved restriction, even if the filter options change.
-  if (locked && filterQuery(filters).toString() !== settings.filters) notFound()
-
-  const owner = supabase.auth.admin.getUserById(settings.user_id)
-  const matches: SharedMatch[] = []
-  for (let i = 0; i < visible.length; i += 100) {
-    const ids = visible.slice(i, i + 100).map(t => t.id)
-    for (let start = 0; ; start += pageSize) {
-      const { data, error } = await supabase.from('matches')
-        .select('id, tournament_id, round, result, scores, opponent_team, opponent1, opponent2')
-        .in('tournament_id', ids)
-        .order('created_at').order('id')
-        .range(start, start + pageSize - 1)
-      if (error) throw error
-      matches.push(...data)
-      if (data.length < pageSize) break
+  async function loadMatches<T>(visible: HistoryItem[], columns: string) {
+    const matches: T[] = []
+    for (let i = 0; i < visible.length; i += 100) {
+      const ids = visible.slice(i, i + 100).map(t => t.id)
+      for (let start = 0; ; start += pageSize) {
+        const { data, error } = await supabase.from('matches')
+          .select(columns).in('tournament_id', ids)
+          .order('created_at').order('id')
+          .range(start, start + pageSize - 1)
+          .overrideTypes<T[], { merge: false }>()
+        if (error) throw error
+        matches.push(...data)
+        if (data.length < pageSize) break
+      }
     }
+    return matches
   }
 
-  const { data: { user } } = await owner
+  const path = '/s/' + token
+  if (isAnalysis) {
+    const { selected, filters, label } = selectTournaments(items, selection)
+    if (locked && filterQuery(filters).toString() !== saved) notFound()
+    const [scores, { data: { user } }] = await Promise.all([
+      loadMatches<Score>(selected, 'tournament_id, result, scores'),
+      supabase.auth.admin.getUserById(settings.user_id),
+    ])
+    const { analysis } = matchAnalysis(selected, scores)
+    const title = user ? displayName(user) + '님의 경기분석' : '경기분석'
+    return (
+      <StatsClient {...analysis} label={label} filters={{ ...filters, years: locked ? [] : filters.years }}
+        shared={{ title, path, locked }} partnerStats={[]} opponentStats={[]} seasonStats={[]} />
+    )
+  }
+
+  const { visible, filters } = history(items, selection)
+  if (locked && filterQuery(filters).toString() !== saved) notFound()
+  const [matches, { data: { user } }] = await Promise.all([
+    loadMatches<SharedMatch>(visible, 'id, tournament_id, round, result, scores, opponent_team, opponent1, opponent2'),
+    supabase.auth.admin.getUserById(settings.user_id),
+  ])
   return (
     <main>
       <h1 className="bg-header px-5 pt-4 text-xl font-bold text-white [overflow-wrap:anywhere]">
         {user ? displayName(user) + '님의 대회 기록' : '대회 기록'}
       </h1>
-      <HistoryView items={items} params={selection} shared={{ path: '/s/' + token, locked, matches }} />
+      <HistoryView items={items} params={selection} shared={{ path, locked, matches }} />
     </main>
   )
 }
