@@ -13,6 +13,7 @@ export function restoreBackup(raw: string) {
       || ![entry.venue, entry.partner].every(v => v === null || typeof v === 'string')
       || ![null, '전국', '지역'].includes(entry.scope)
       || entry.matches.some(m => ![m.round, m.opponent1, m.opponent2].every(v => typeof v === 'string')
+        || (m.opponent_team != null && typeof m.opponent_team !== 'string')
         || !['win', 'loss'].includes(m.result)
         || ![m.score_us, m.score_them].every(n => n === null || Number.isInteger(n)))) {
       throw new Error('Invalid backup')

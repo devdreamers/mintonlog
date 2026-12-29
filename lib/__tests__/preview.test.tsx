@@ -138,3 +138,36 @@ it('백업 복원은 기존 기록을 덮어쓰지 않는다', () => {
   expect(restoreBackup(JSON.stringify([{ ...row, name: '변경' }]))).toBe(false)
   expect(localStorage.getItem(storageKey)).toBe(raw)
 })
+
+it('팀명 없는 기존 백업에 상대팀을 입력하고 다시 열어 수정하면 상대 분석에 반영된다', async () => {
+  const id = crypto.randomUUID()
+  const row = {
+    id, date: '2025-04-02', name: '봄 대회', scope: null, event: '여복', category: '', placement: '1위',
+    venue: null, partner: null,
+    matches: [{ round: '결승', result: 'win', opponent1: '', opponent2: '', score_us: 25, score_them: 19 }],
+  }
+  expect(restoreBackup(JSON.stringify([row]))).toBe(true)
+  const stored = () => readRecords(localStorage.getItem(storageKey)!)[0]
+  expect(games(stored())[0].opponent_team).toBeNull()
+  async function editTeam(previous: string, next: string) {
+    const view = render(<PreviewAccount view={id} />)
+    const team = screen.getByLabelText('상대팀 이름')
+    expect(team).toHaveValue(previous)
+    fireEvent.change(team, { target: { value: next } })
+    fireEvent.submit(team.closest('form')!)
+    await waitFor(() => expect(stored().matches[0].opponent_team).toBe(next.trim() || null))
+    view.unmount()
+  }
+  await editTeam('', '  봄클럽  ')
+  await editTeam('봄클럽', '여름클럽')
+  const backup = localStorage.getItem(storageKey)!
+  localStorage.removeItem(storageKey)
+  expect(restoreBackup(backup)).toBe(true)
+  const stats = render(<PreviewAccount view="stats" />)
+  fireEvent.click(screen.getByText('상대분석'))
+  fireEvent.change(screen.getByLabelText('상대 검색'), { target: { value: '여름' } })
+  expect(screen.getByText('팀 · 여름클럽')).toBeInTheDocument()
+  stats.unmount()
+  await editTeam('여름클럽', '   ')
+  expect(games(stored())[0].opponent_team).toBeNull()
+})

@@ -1,3 +1,4 @@
+import { matchFields } from '@/lib/matchFields'
 import type { StatsTournament, StatsMatch } from '../stats/PersonalStats'
 import type { ParsedMatch, ParseResult } from '@/types'
 
@@ -30,6 +31,7 @@ export function saveRecord(data: FormData, id?: string) {
   }
   if (!row.name || !row.date || !row.event || !row.placement) throw new Error('대회명, 날짜, 종목, 결과를 입력해 주세요.')
   if (row.matches.some(game => !game.round.trim())) throw new Error('각 경기의 라운드를 입력해 주세요.')
+  row.matches = row.matches.map(game => ({ ...game, opponent_team: game.opponent_team?.trim() || null }))
   localStorage.setItem(storageKey, JSON.stringify([row, ...records.filter(item => item.id !== row.id)]))
 }
 
@@ -43,10 +45,6 @@ export function formValues(record?: Entry): ParseResult {
 
 export function games(record: Entry): StatsMatch[] {
   return record.matches.map((game, i) => ({
-    id: record.id + '-' + i, tournament_id: record.id, round: game.round.trim(),
-    opponent1: game.opponent1.trim() || null, opponent2: game.opponent2.trim() || null,
-    opponent_team: null, result: game.result,
-    scores: game.score_us != null && game.score_them != null
-      ? [{ game: 1, us: game.score_us, them: game.score_them }] : [],
+    id: record.id + '-' + i, tournament_id: record.id, ...matchFields(game),
   }))
 }

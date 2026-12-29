@@ -248,6 +248,13 @@ export default function ParseConfirmForm({
                   </button>
                 </div>
 
+                <input
+                  value={m.opponent_team ?? ''}
+                  onChange={(e) => updateMatch(i, { opponent_team: e.target.value })}
+                  placeholder="상대팀 이름 (선택)"
+                  aria-label="상대팀 이름"
+                  className="mb-2 w-full rounded-lg border border-field px-3 py-1.5 text-sm focus:border-violet-400 focus:outline-none"
+                />
                 {/* 상대 선수 */}
                 <div className="mb-2 grid grid-cols-2 gap-2">
                   <input

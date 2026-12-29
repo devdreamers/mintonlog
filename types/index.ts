@@ -35,6 +35,7 @@ export interface ScoreGame {
 }
 
 export interface ParsedMatch {
+  opponent_team?: string | null
   round: string
   result: 'win' | 'loss'
   opponent1: string
