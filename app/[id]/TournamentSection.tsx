@@ -16,6 +16,7 @@ interface EditState {
   placement: string
   venue: string
   partner: string
+  team_name: string
 }
 
 const EVENTS = ['남복', '여복', '혼복', '남단', '여단']
@@ -35,6 +36,7 @@ function toEditState(t: Tournament): EditState {
     placement: t.placement,
     venue: t.venue ?? '',
     partner: t.partner ?? '',
+    team_name: t.team_name ?? '',
   }
 }
 
@@ -85,6 +87,7 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
         placement: edit.placement.trim(),
         venue: edit.venue.trim() || null,
         partner: edit.partner.trim() || null,
+        team_name: edit.team_name.trim() || null,
       })
       .eq('id', tournament.id)
 
@@ -180,6 +183,14 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
             className="w-full rounded-lg border border-field px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none"
           />
 
+          <input
+            value={edit.team_name}
+            onChange={(e) => setEdit({ ...edit, team_name: e.target.value })}
+            aria-label="우리 팀 이름 (선택)"
+            placeholder="우리 팀 이름 (선택)"
+            className="w-full rounded-lg border border-field px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none"
+          />
+
           <div className="flex gap-2 pt-1">
             <button
               type="button"
@@ -210,6 +221,9 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
                 )}
               </time>
               {meta && <p className="mt-0.5 text-xs text-caption">{meta}</p>}
+              {tournament.team_name && (
+                <p className="mt-0.5 break-words text-xs text-accent-soft">우리 팀 {tournament.team_name}</p>
+              )}
               {tournament.partner && (
                 <p className="mt-0.5 text-xs text-accent-soft">파트너 {tournament.partner}</p>
               )}
