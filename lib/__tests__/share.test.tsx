@@ -173,7 +173,7 @@ it('상단의 본인 이름을 눌러 닉네임을 수정한다', async () => {
   expect(dialog.open).toBe(false)
 })
 
-it('경기분석 탭에서만 별도의 분석 링크를 만든다', async () => {
+it('경기·시즌·파트너별 링크를 따로 발급하고 상대분석은 공유하지 않는다', async () => {
   const db = mockDatabase('')
   const writeText = vi.fn().mockResolvedValue(undefined)
   vi.stubGlobal('navigator', { clipboard: { writeText } })
@@ -186,10 +186,14 @@ it('경기분석 탭에서만 별도의 분석 링크를 만든다', async () =>
   expect(db.insert).toHaveBeenCalledWith({
     filters: 'stats-partners:' + query.replace('&award=1', ''),
   })
-  for (const tab of ['시즌분석', '파트너분석', '상대분석']) {
+  for (const [tab, prefix] of [['시즌분석', 'stats-season:'], ['파트너분석', 'stats-partner-detail:']]) {
     fireEvent.click(screen.getByText(tab))
-    expect(screen.queryByText('공유')).toBeNull()
+    fireEvent.click(screen.getByText('공유'))
+    expect(db.insert).toHaveBeenLastCalledWith({ filters: prefix + query.replace('&award=1', '') })
+    await screen.findByText('복사됨')
   }
+  fireEvent.click(screen.getByText('상대분석'))
+  expect(screen.queryByText('공유')).toBeNull()
 })
 
 it('고정 분석 공유는 주소 변경을 무시하고 집계만 전달한다', async () => {
@@ -335,4 +339,35 @@ it('계정 설정에서 탈퇴 확인을 취소하면 동의가 초기화된다'
   fireEvent.click(screen.getByText('취소'))
   fireEvent.click(screen.getByText('회원 탈퇴'))
   expect(screen.getByText('회원 탈퇴')).toBeDisabled()
+})
+
+it.each([
+  ['시즌분석', 'stats-season:', '2026년'],
+  ['파트너분석', 'stats-partner-detail:', '함께출전'],
+])('%s 공유는 고정 조건의 상세 이력만 읽기 전용으로 펼친다', async (tab, prefix, heading) => {
+  const records = items.map(t => ({ ...t, partner: t.scope === '전국' ? '함께출전' : '다른파트너' }))
+  const db = mockDatabase(prefix + 'scope=' + encodeURIComponent('전국'), records)
+  const page = await openLink({ scope: '지역', tab: '상대분석' })
+  expect(db.gt).toHaveBeenCalledWith('expires_at', 'now')
+  expect(db.in).toHaveBeenCalledWith('tournament_id', ['one', 'two'])
+  const props = JSON.stringify(page.props)
+  expect(props).not.toMatch(/비공개 체육관|인천 대회|다른파트너|김민|opponent1/)
+  if (tab === '시즌분석') expect(props).not.toContain('함께출전')
+  render(page)
+  expect(screen.getByText('민턴왕님의 ' + tab)).toBeInTheDocument()
+  expect(screen.queryByRole('button')).toBeNull()
+  expect(screen.queryByRole('combobox')).toBeNull()
+  expect(screen.queryByText('승률 변화 추이')).toBeNull()
+  fireEvent.click(screen.getByText(heading))
+  expect(screen.getByText('서울 대회').closest('details')).toHaveAttribute('open')
+  expect(screen.getByText('부산 대회')).toBeVisible()
+  expect(screen.queryByRole('link')).toBeNull()
+})
+
+it.each(['stats-season:', 'stats-partner-detail:'])('%s 전체 공유의 필터는 같은 링크 안에서만 변경된다', async prefix => {
+  mockDatabase(prefix)
+  render(await openLink())
+  fireEvent.change(screen.getByLabelText('연도'), { target: { value: '2026' } })
+  expect(push).toHaveBeenLastCalledWith('/s/' + token + '?year=2026', { scroll: false })
+  expect(screen.queryByText('공유')).toBeNull()
 })

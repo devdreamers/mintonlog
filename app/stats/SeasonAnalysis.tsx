@@ -7,7 +7,7 @@ export type SeasonEntry = Pick<Tournament, 'id' | 'name' | 'date' | 'event' | 's
   losses: number
 }
 
-export default function SeasonAnalysis({ entries }: { entries: SeasonEntry[] }) {
+export default function SeasonAnalysis({ entries, readOnly }: { entries: SeasonEntry[]; readOnly?: boolean }) {
   const seasons = new Map<string, SeasonEntry[]>()
   for (const t of [...entries].sort((a, b) => b.date.localeCompare(a.date))) {
     const key = t.date.slice(0, 4) + '년'
@@ -37,7 +37,7 @@ export default function SeasonAnalysis({ entries }: { entries: SeasonEntry[] }) 
               </div>}
             </summary>
             {rows.map(t => (
-              <TournamentRow key={t.id} t={t} />
+              <TournamentRow key={t.id} t={t} readOnly={readOnly} />
             ))}
           </details>
         )
@@ -65,15 +65,19 @@ function placementColor(placement: string) {
   }
 }
 
-export function TournamentRow({ t }: { t: SeasonEntry }) {
-  return (
-    <Link href={'/' + t.id} className="block break-words border-t border-line p-3 hover:bg-accent-panel">
+export function TournamentRow({ t, readOnly }: { t: SeasonEntry; readOnly?: boolean }) {
+  const style = 'block break-words border-t border-line p-3'
+  const content = (
+    <>
       <p className="text-xs text-muted">{t.date} · {t.event} · {t.scope ?? '미지정'}{t.category && ' · ' + t.category}</p>
       <p className="my-1 text-sm font-semibold text-strong">{t.name}</p>
       <p className="text-xs text-secondary">
         <span className={placementColor(t.placement || '')}>{t.placement || '성적 미입력'}</span>
         {' · '}{t.wins + t.losses ? t.wins + '승 ' + t.losses + '패' : '경기 미기록'}
       </p>
-    </Link>
+    </>
+  )
+  return readOnly ? <div className={style}>{content}</div> : (
+    <Link href={'/' + t.id} className={style + ' hover:bg-accent-panel'}>{content}</Link>
   )
 }

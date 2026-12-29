@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import ShareButton from '@/components/ShareButton'
-import { partnerAnalysisPrefix, filterQuery } from '@/lib/history'
+import { analysisPrefixes, filterQuery, type SharedTab } from '@/lib/history'
 import FilterChips from '@/components/FilterChips'
 import type { Opponent } from '@/lib/opponents'
 import OpponentAnalysis from './OpponentAnalysis'
@@ -21,7 +21,7 @@ interface Summary {
 }
 
 interface Props {
-  shared?: { title: string; path: string; locked: boolean; topPartners: ReturnType<typeof luckyPartners> }
+  shared?: { tab: SharedTab; title: string; path: string; locked: boolean; topPartners: ReturnType<typeof luckyPartners> }
   summary: Summary
   chartData: { label: string; value: number }[]
   avgScoreDiff: number | null
@@ -148,8 +148,8 @@ export default function StatsClient({
   venueStats, partnerStats, opponentStats, seasonStats, filters, label, shared,
 }: Props) {
   const [activeTab, setTab] = useState<Tab>('경기분석')
-  const tab = shared ? '경기분석' : activeTab
-  const query = partnerAnalysisPrefix + filterQuery(filters).toString()
+  const tab = shared?.tab ?? activeTab
+  const query = !shared && tab !== '상대분석' ? analysisPrefixes[tab] + filterQuery(filters).toString() : null
 
   const topPartners = shared ? shared.topPartners : luckyPartners(partnerStats)
   const donutData = eventBreakdown.map((e) => ({
@@ -215,15 +215,16 @@ export default function StatsClient({
 
       <div className="mx-auto max-w-lg px-5 pb-24 pt-5 flex flex-col gap-4">
 
+        {query && (
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="break-keep text-sm font-semibold text-strong">{label} {tab}</h1>
+            <ShareButton key={query} query={query} />
+          </div>
+        )}
+
         {/* ══════════════════════════════════════════ 경기분석 */}
         {tab === '경기분석' && (
           <>
-            {!shared && (
-              <div className="flex items-center justify-between gap-2">
-                <h1 className="break-keep text-sm font-semibold text-strong">{label} 경기분석</h1>
-                <ShareButton key={query} query={query} />
-              </div>
-            )}
             {/* 승률 변화 추이 */}
             <div className="rounded-2xl bg-surface p-4 shadow-sm">
               <p className="mb-1 font-semibold text-strong">승률 변화 추이</p>
@@ -303,7 +304,7 @@ export default function StatsClient({
         )}
 
         {/* ══════════════════════════════════════════ 시즌분석 */}
-        {tab === '시즌분석' && <SeasonAnalysis entries={seasonStats} />}
+        {tab === '시즌분석' && <SeasonAnalysis entries={seasonStats} readOnly={!!shared} />}
 
         {/* ══════════════════════════════════════════ 파트너분석 */}
         {tab === '파트너분석' && (
@@ -332,7 +333,7 @@ export default function StatsClient({
                       <span>🥈 {p.medals.silver}회</span>
                       <span>🥉 {p.medals.bronze}회</span>
                     </p>
-                    {p.rows.map(t => <TournamentRow key={t.id} t={t} />)}
+                    {p.rows.map(t => <TournamentRow key={t.id} t={t} readOnly={!!shared} />)}
                   </details>
                 ))}
               </div>

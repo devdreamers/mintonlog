@@ -7,7 +7,7 @@ import type { SharedMatch } from '@/components/SharedTournament'
 import StatsClient from '@/app/stats/StatsClient'
 import { matchAnalysis, type Score } from '@/lib/matchAnalysis'
 import { luckyPartners, partners } from '@/lib/partners'
-import { analysisPrefix, partnerAnalysisPrefix, selectTournaments, filterQuery, history, type HistoryItem, type HistoryParams } from '@/lib/history'
+import { sharedAnalysis, selectTournaments, filterQuery, history, type HistoryItem, type HistoryParams } from '@/lib/history'
 
 export const metadata = { robots: { index: false, follow: false } }
 
@@ -29,11 +29,8 @@ export default async function SharedPage({
   if (lookupError) throw lookupError
   if (!settings?.user_id || typeof settings.filters !== 'string') notFound()
 
-  // Only new analysis tokens authorize sharing partner names.
-  const includePartners = settings.filters.startsWith(partnerAnalysisPrefix)
-  const prefix = includePartners ? partnerAnalysisPrefix : analysisPrefix
-  const isAnalysis = settings.filters.startsWith(prefix)
-  const saved = isAnalysis ? settings.filters.slice(prefix.length) : settings.filters
+  const view = sharedAnalysis(settings.filters)
+  const saved = view?.filters ?? settings.filters
   const locked = saved !== ''
   const selection: HistoryParams = locked
     ? Object.fromEntries(new URLSearchParams(saved))
@@ -43,14 +40,14 @@ export default async function SharedPage({
   const pageSize = 1000
   while (true) {
     const table = supabase.from('tournaments')
-    const query = includePartners
+    const query = view?.includePartners
       ? table.select('id, name, date, event, scope, category, placement, venue, partner')
-      : isAnalysis
+      : view?.tab === '경기분석'
         ? table.select('id, name, date, event, scope, category, placement, venue')
         : table.select('id, name, date, event, scope, category, placement')
     const { data, error } = await query
       .eq('user_id', settings.user_id)
-      .order('date', { ascending: isAnalysis })
+      .order('date', { ascending: view?.tab === '경기분석' })
       .order('id')
       .range(items.length, items.length + pageSize - 1)
     if (error) throw error
@@ -77,7 +74,7 @@ export default async function SharedPage({
   }
 
   const path = '/s/' + token
-  if (isAnalysis) {
+  if (view) {
     const { selected, filters, label } = selectTournaments(items, selection)
     if (locked && filterQuery(filters).toString() !== saved) notFound()
     const [scores, { data: { user } }] = await Promise.all([
@@ -85,11 +82,22 @@ export default async function SharedPage({
       supabase.auth.admin.getUserById(settings.user_id),
     ])
     const { analysis, tStats } = matchAnalysis(selected, scores)
-    const topPartners = includePartners ? luckyPartners(partners(tStats)) : []
-    const title = user ? displayName(user) + '님의 경기분석' : '경기분석'
+    const { tab } = view
+    const title = user ? displayName(user) + '님의 ' + tab : tab
+    const topPartners = tab === '경기분석' && view.includePartners ? luckyPartners(partners(tStats)) : []
+    // Send only the selected tab's display fields, never private tournament URLs or raw matches.
+    const rows = tStats.map(({ date, name, scope, event, category, placement, wins, losses, partner }, i) => ({
+      id: String(i), date, name, scope, event, category, placement, wins, losses,
+      ...(tab === '파트너분석' ? { partner } : {}),
+    }))
+    const charts = tab === '경기분석' ? analysis : {
+      summary: analysis.summary, chartData: [], avgScoreDiff: null, eventBreakdown: [], venueStats: [],
+    }
     return (
-      <StatsClient {...analysis} label={label} filters={{ ...filters, years: locked ? [] : filters.years }}
-        shared={{ title, path, locked, topPartners }} partnerStats={[]} opponentStats={[]} seasonStats={[]} />
+      <StatsClient {...charts} label={label} filters={{ ...filters, years: locked ? [] : filters.years }}
+        shared={{ tab, title, path, locked, topPartners }}
+        partnerStats={tab === '파트너분석' ? partners(rows) : []}
+        opponentStats={[]} seasonStats={tab === '시즌분석' ? rows : []} />
     )
   }
 
