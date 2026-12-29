@@ -77,7 +77,7 @@ export default function ImportForm({ payload }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="record-form flex flex-col gap-4">
       {/* Preview card */}
       <div className="rounded-2xl bg-surface p-4 shadow-sm">
         <p className="text-sm font-bold text-heading">{payload.n}</p>

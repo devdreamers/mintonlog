@@ -138,7 +138,7 @@ export default function MatchTimeline({ matches, isLoggedIn, onMatchUpdated }: P
 
             <div className="flex-1 rounded-xl bg-surface p-3 shadow-sm">
               {isEditing && edit ? (
-                <div className="flex flex-col gap-2">
+                <div className="record-form flex flex-col gap-2">
                   {error && <p className="text-xs text-loss">{error}</p>}
 
                   {/* 라운드 + 결과 */}
