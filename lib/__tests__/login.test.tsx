@@ -53,3 +53,13 @@ it.each(['error=access_denied', 'code=expired'])('인증 취소나 세션 교환
   render(<LoginPage />)
   expect(screen.getByRole('alert')).toHaveTextContent('로그인을 완료하지 못했어요')
 })
+
+it.each(['google', 'kakao'])('%s 수동 연결 결과를 계정 설정으로 전달한다', async provider => {
+  exchangeCodeForSession.mockResolvedValue({ error: null })
+  const callback = 'https://example.org/auth/callback?link=' + provider
+  const ok = await GET(new NextRequest(callback + '&code=ok'))
+  expect(ok.headers.get('location')).toBe('https://example.org/?linkResult=' + provider)
+  const failed = await GET(new NextRequest(callback + '&error=access_denied'))
+  expect(failed.headers.get('location')).toBe('https://example.org/?linkResult=failed')
+  expect(exchangeCodeForSession).toHaveBeenCalledOnce()
+})

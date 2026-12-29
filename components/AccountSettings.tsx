@@ -1,11 +1,22 @@
 'use client'
 
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { NAME_LIMIT } from '@/lib/displayName'
 
-export default function AccountSettings({ name, accountId }: { name: string; accountId: string }) {
+const methods = ['google', 'kakao'] as const
+type Method = typeof methods[number]
+const labels = { google: 'Google', kakao: '카카오' }
+
+interface Props {
+  name: string
+  accountId: string
+  providers?: string[]
+  linkResult: string | null
+}
+
+export default function AccountSettings({ name, accountId, providers, linkResult }: Props) {
   const router = useRouter()
   const dialog = useRef<HTMLDialogElement>(null)
   const [draft, setDraft] = useState(name)
@@ -14,7 +25,64 @@ export default function AccountSettings({ name, accountId }: { name: string; acc
   const [confirmed, setConfirmed] = useState(false)
   const [error, setError] = useState('')
 
+  const linked = methods.filter(method => providers?.includes(method))
+  const [unlink, setUnlink] = useState<Method | null>(null)
+  const [notice, setNotice] = useState(() => {
+    if (!linkResult) return ''
+    const method = methods.find(m => m === linkResult && providers?.includes(m))
+    return method ? `${labels[method]} 로그인이 연결되어 있어요.` : '연결을 완료하지 못했어요. 다른 계정에 연결된 로그인 수단은 사용할 수 없어요.'
+  })
+
+  useEffect(() => {
+    if (!linkResult) return
+    dialog.current?.showModal()
+    const url = new URL(window.location.href)
+    url.searchParams.delete('linkResult')
+    window.history.replaceState(null, '', url)
+  }, [linkResult])
+
+  async function updateLogin(method: Method, removing: boolean) {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      const auth = createClient().auth
+      const { data: { user }, error } = await auth.getUser()
+      if (error || !user || user.id !== accountId || !user.identities) {
+        setError('로그인 상태가 바뀌었어요. 새로고침 후 다시 시도해 주세요.')
+        return
+      }
+      const identity = user.identities.find(i => i.provider === method)
+      const other = user.identities.some(i => i.provider === (method === 'google' ? 'kakao' : 'google'))
+      if (!other || Boolean(identity) !== removing) {
+        setError('로그인 수단이 변경됐어요. 최소 한 가지 로그인 수단이 필요해요.')
+        router.refresh()
+        return
+      }
+      if (identity) {
+        const { error } = await auth.unlinkIdentity(identity)
+        if (error) throw error
+        setNotice(`${labels[method]} 연결을 해제했어요.`)
+        router.refresh()
+      } else {
+        const { error } = await auth.linkIdentity({
+          provider: method,
+          options: { redirectTo: window.location.origin + '/auth/callback?link=' + method },
+        })
+        if (error) throw error
+      }
+    } catch {
+      setError(removing ? '연결을 해제하지 못했어요. 다시 시도해 주세요.' : '연결을 시작하지 못했어요. 다시 시도해 주세요.')
+    } finally {
+      setUnlink(null)
+      setBusy(false)
+    }
+  }
+
   function changeView(remove: boolean) {
+    setUnlink(null)
+    setNotice('')
     setConfirming(remove)
     setConfirmed(false)
     setError('')
@@ -78,9 +146,19 @@ export default function AccountSettings({ name, accountId }: { name: string; acc
         <span aria-hidden className="ml-1 text-violet-300">▾</span>
       </button>
       <dialog ref={dialog} aria-labelledby="account-title" onCancel={e => { if (busy) e.preventDefault() }}
-        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-surface p-6 text-heading shadow-xl backdrop:bg-black/50">
-        <h2 id="account-title" className="text-lg font-bold">{confirming ? '정말 탈퇴하시겠어요?' : '계정 설정'}</h2>
-        {confirming ? (
+        className="m-auto w-[calc(100%-2rem)] max-w-sm max-h-[90dvh] overflow-y-auto rounded-2xl bg-surface p-6 text-heading shadow-xl backdrop:bg-black/50">
+        <h2 id="account-title" className="text-lg font-bold">{unlink ? labels[unlink] + ' 연결을 해제하시겠어요?' : confirming ? '정말 탈퇴하시겠어요?' : '계정 설정'}</h2>
+        {unlink ? (
+          <div className="mt-4 space-y-4 break-keep text-sm leading-relaxed text-body">
+            <p>앞으로 {unlink === 'google' ? '카카오' : 'Google'} 계정으로 로그인해 주세요. 대회 기록과 분석 데이터는 그대로 유지돼요.</p>
+            <p>해제한 계정으로 다시 로그인하면 인증 이메일이 같을 경우 자동으로 다시 연결될 수 있어요.</p>
+            <div className="flex justify-end gap-2">
+              <button type="button" disabled={busy} onClick={() => changeView(false)} className="rounded-lg bg-soft px-4 py-2">취소</button>
+              <button type="button" disabled={busy} onClick={() => updateLogin(unlink, true)}
+                className="rounded-lg bg-red-700 px-4 py-2 text-white">{busy ? '해제 중…' : '연결 해제'}</button>
+            </div>
+          </div>
+        ) : confirming ? (
           <div className="mt-4 space-y-4 break-keep text-sm leading-relaxed text-body">
             <p className="break-words">{name}님의 Minton Log 계정과 다음 정보가 삭제돼요.</p>
             <ul className="list-disc space-y-1 rounded-xl bg-inset p-4 pl-8">
@@ -113,6 +191,30 @@ export default function AccountSettings({ name, accountId }: { name: string; acc
                 <button disabled={busy} className="rounded-lg bg-violet-700 px-4 py-2 text-white">저장</button>
               </div>
             </form>
+            <section className="mt-5 border-t border-line pt-4 text-sm">
+              <h3 className="mb-2 font-semibold">로그인 계정 관리</h3>
+              {linked.length ? methods.map(method => {
+                const connected = linked.includes(method)
+                const last = connected && linked.length === 1
+                const action = connected ? '연결 해제' : '연결하기'
+                return (
+                  <div key={method} className="flex items-center gap-2 py-1">
+                    <span className="w-16 font-medium">{labels[method]}</span>
+                    <span className={connected ? 'text-success' : 'text-muted'}>{connected ? '연결됨' : '미연결'}</span>
+                    <button type="button" disabled={busy || last} aria-label={labels[method] + ' ' + action}
+                      className="ml-auto rounded-lg bg-soft px-3 py-2 font-semibold text-accent disabled:text-muted disabled:opacity-50"
+                      onClick={() => {
+                        if (connected) {
+                          changeView(false)
+                          setUnlink(method)
+                        } else void updateLogin(method, false)
+                      }}>{action}</button>
+                  </div>
+                )
+              }) : <p className="text-muted">로그인 수단을 확인할 수 없어요.</p>}
+              <p className="mt-2 text-xs text-muted">로그인 수단은 최소 한 가지가 필요해요.</p>
+              {notice && <p role="status" className="mt-2 text-body">{notice}</p>}
+            </section>
             <div className="mt-5 flex justify-between border-t border-line pt-3 text-sm">
               <button type="button" disabled={busy} onClick={leave} className="py-2 font-semibold">로그아웃</button>
               <button type="button" disabled={busy} onClick={() => changeView(true)} className="py-2 text-error">회원 탈퇴</button>

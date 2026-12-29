@@ -16,3 +16,12 @@
 - 로그인 전 필터가 있는 분석 페이지로 이동한 경우 인증 후 해당 필터로 돌아온다.
 - 카카오에서 제공한 인증 이메일이 기존 계정과 일치하면 Supabase가 로그인 수단을 자동 연결할 수 있다. 다른 이메일은 별도 계정으로 생성될 수 있다. 앱에서 서로 다른 계정의 기록을 병합하지 않는다.
 - [Supabase 계정 연결 안내](https://supabase.com/docs/guides/auth/auth-identity-linking)와 [카카오 로그인 설정 안내](https://developers.kakao.com/docs/latest/ko/kakaologin/prerequisite)를 참고한다.
+
+## 로그인 수단 연결과 해제
+
+- Supabase Dashboard의 Authentication 설정에서 **Enable Manual Linking**을 켠다. Google과 Kakao 제공자를 모두 활성화한다.
+- Supabase의 Redirect URLs에 운영 도메인의 `/auth/callback?link=google`과 `/auth/callback?link=kakao`도 허용한다. 카카오 개발자 콘솔에는 위의 Supabase Callback URL만 등록한다.
+- 닉네임 → 로그인 계정 관리에서 연결하기를 누르고 추가할 계정으로 인증한다. 다른 Minton Log 회원에게 이미 연결된 계정의 데이터는 병합되지 않는다.
+- 두 로그인 수단이 모두 연결된 경우에만 하나를 해제할 수 있다. 이 기능은 Minton Log 로그인 연결만 제거한다. Google이나 카카오 계정 자체를 삭제하거나 제공자 측의 권한 동의를 철회하지 않는다.
+- 해제한 계정으로 다시 로그인하면 동일한 인증 이메일은 Supabase가 자동으로 다시 연결할 수 있다. 다른 이메일로 로그인하면 별도 회원이 될 수 있다.
+- 테스트 계정으로 연결 전후 Supabase 사용자 ID와 기존 기록이 유지되는지, 해제 후 남은 수단으로 로그인할 수 있는지 확인한다.
