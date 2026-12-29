@@ -132,3 +132,11 @@
   46% { translate: 0 -30px; animation-timing-function: ease-in; }
   92%, 100% { translate: 0 0; }
 }
+
+/* Avoid iOS focus zoom without restricting manual pinch zoom. */
+@media (any-pointer: coarse) {
+  .record-form :is(input:not([type="radio"], [type="checkbox"]), select, textarea) {
+    font-size: max(16px, 1rem);
+    min-width: 0;
+  }
+}

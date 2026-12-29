@@ -112,7 +112,7 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
   return (
     <div className="mb-5 rounded-2xl bg-surface p-5 shadow-sm">
       {editing ? (
-        <div className="flex flex-col gap-3">
+        <div className="record-form flex flex-col gap-3">
           <p className="text-sm font-semibold text-accent-strong">대회 정보 수정</p>
           {error && (
             <p className="rounded-lg bg-error-panel px-3 py-2 text-xs text-error">{error}</p>

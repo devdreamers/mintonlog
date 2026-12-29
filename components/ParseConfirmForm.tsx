@@ -74,7 +74,7 @@ export default function ParseConfirmForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit} className="record-form flex flex-col gap-4">
       {/* 스크린샷 미리보기 */}
       {screenshotPreviewUrl && (
         <div className="overflow-hidden rounded-xl border border-line">

@@ -60,7 +60,7 @@ export default function AddMatchForm({ tournamentId, onAdded, onCancel }: Props)
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-xl border border-accent-line bg-accent-panel p-4">
+    <form onSubmit={handleSubmit} className="record-form rounded-xl border border-accent-line bg-accent-panel p-4">
       <p className="mb-3 text-sm font-semibold text-accent-strong">경기 추가</p>
       {error && (
         <p className="mb-2 rounded-lg bg-error-panel px-3 py-2 text-xs text-error">{error}</p>
