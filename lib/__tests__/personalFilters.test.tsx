@@ -93,3 +93,32 @@ it('연도 선택 시 최근 6개 대회부터 고정 눈금으로 화살표와 
   expect(screen.getByLabelText('다음 대회 보기')).toBeDisabled()
   expect(screen.getByText('01/07')).toBeInTheDocument()
 })
+
+it('상대 순위는 필터를 따르고 이름·팀명 검색은 필터 결과가 비어도 전체 경기를 조회한다', () => {
+  const rows = [
+    { ...tournaments[0], scope: '지역' as const },
+    { ...tournaments[1], event: '여복', scope: '전국' as const },
+  ]
+  const matches = rows.map((t, i) => ({
+    id: t.id, tournament_id: t.id, result: 'loss' as const, round: '결승', scores: [],
+    opponent1: '김민지', opponent2: null, opponent_team: i ? '여름클럽' : '봄클럽',
+  }))
+  const stats = () => <PersonalStats tournaments={rows} matches={matches} />
+  history.replaceState(null, '', '/stats?year=2026&event=여복&scope=전국')
+  const view = render(stats())
+  fireEvent.click(screen.getByRole('button', { name: '상대분석' }))
+  expect(screen.getByText('1경기 · 0승 1패')).toBeVisible()
+  const search = screen.getByRole('searchbox')
+  fireEvent.change(search, { target: { value: '민지' } })
+  expect(screen.getByText('2경기 · 0승 2패')).toBeVisible()
+  fireEvent.click(screen.getByText('김민지'))
+  expect(screen.getAllByRole('link').map(a => a.getAttribute('href'))).toEqual(['/2026', '/2025'])
+  fireEvent.change(search, { target: { value: '' } })
+  expect(screen.getByText('1경기 · 0승 1패')).toBeVisible()
+  history.replaceState(null, '', '/stats?year=2026&event=혼복&scope=전국')
+  view.rerender(stats())
+  expect(screen.queryByText('김민지')).toBeNull()
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: '봄' } })
+  expect(screen.getByText('팀 · 봄클럽')).toBeVisible()
+  expect(screen.getByText('최근 2025-01-01')).toBeVisible()
+})
