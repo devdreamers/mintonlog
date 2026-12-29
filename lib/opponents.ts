@@ -4,6 +4,8 @@ type Encounter = Pick<Match, 'id' | 'round' | 'result' | 'scores'> & {
   date: string
   tournament: string
   tournamentId: string
+  players: string[]
+  teamName: string | undefined
 }
 
 export interface Opponent {
@@ -24,26 +26,33 @@ export function opponents(tournaments: Pick<Tournament, 'id' | 'date' | 'name'>[
     const t = byId.get(m.tournament_id)
     if (!t) continue
     const names = new Set([m.opponent1, m.opponent2].map(n => n?.trim() ?? '').filter(Boolean))
-    const team = names.size === 0
-    if (team && m.opponent_team?.trim()) names.add(m.opponent_team.trim())
-    for (const name of names) {
+    const players = [...names]
+    const teamName = m.opponent_team?.trim()
+    const game = {
+      id: m.id, date: t.date, tournament: t.name, tournamentId: t.id,
+      round: m.round, result: m.result, scores: m.scores ?? [], players, teamName,
+    }
+    function add(name: string, team: boolean) {
       const key = (team ? 'team:' : 'player:') + name
       const group = groups.get(key) ?? { name, team, games: [] as Encounter[] }
-      group.games.push({
-        id: m.id, date: t.date, tournament: t.name, tournamentId: t.id,
-        round: m.round, result: m.result, scores: m.scores ?? [],
-      })
+      group.games.push(game)
       groups.set(key, group)
     }
+    for (const name of players) add(name, false)
+    if (teamName) add(teamName, true)
   }
   return Array.from(groups, ([key, group]) => {
     const games = group.games.sort((a, b) => b.date.localeCompare(a.date))
-    const wins = games.filter(g => g.result === 'win').length
-    return {
-      key, ...group, wins, losses: games.length - wins,
-      winRate: Math.round(100 * wins / games.length), lastDate: games[0].date,
-    }
+    return { key, ...group, ...summary(games) }
   })
+}
+
+function summary(games: Encounter[]) {
+  const wins = games.filter(g => g.result === 'win').length
+  return {
+    games, wins, losses: games.length - wins,
+    winRate: Math.round(100 * wins / games.length), lastDate: games[0].date,
+  }
 }
 
 function recent(a: Opponent, b: Opponent) {
@@ -51,7 +60,13 @@ function recent(a: Opponent, b: Opponent) {
     a.key.localeCompare(b.key, 'ko')
 }
 
-export function rankings(all: Opponent[]) {
+export function rankings(data: Opponent[]) {
+  // Keep the existing player-first rankings. Only unnamed matches rank by team.
+  const all = data.flatMap(o => {
+    if (!o.team) return [o]
+    const unnamed = o.games.filter(g => !g.players.length)
+    return unnamed.length ? [{ ...o, ...summary(unnamed) }] : []
+  })
   const repeat = all.filter(o => o.games.length >= 2)
   return {
     frequent: [...all].sort((a, b) => b.games.length - a.games.length || recent(a, b)).slice(0, 5),
