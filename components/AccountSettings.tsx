@@ -4,19 +4,21 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { NAME_LIMIT } from '@/lib/displayName'
+import DataTransfer from './DataTransfer'
 
 const methods = ['google', 'kakao'] as const
 type Method = typeof methods[number]
 const labels = { google: 'Google', kakao: '카카오' }
 
 interface Props {
+  canTransfer?: boolean
   name: string
   accountId: string
   providers?: string[]
   linkResult: string | null
 }
 
-export default function AccountSettings({ name, accountId, providers, linkResult }: Props) {
+export default function AccountSettings({ name, accountId, canTransfer, providers, linkResult }: Props) {
   const router = useRouter()
   const dialog = useRef<HTMLDialogElement>(null)
   const [draft, setDraft] = useState(name)
@@ -215,6 +217,7 @@ export default function AccountSettings({ name, accountId, providers, linkResult
               <p className="mt-2 text-xs text-muted">로그인 수단은 최소 한 가지가 필요해요.</p>
               {notice && <p role="status" className="mt-2 text-body">{notice}</p>}
             </section>
+            {canTransfer && <DataTransfer accountId={accountId} busy={busy} setBusy={setBusy} />}
             <div className="mt-5 flex justify-between border-t border-line pt-3 text-sm">
               <button type="button" disabled={busy} onClick={leave} className="py-2 font-semibold">로그아웃</button>
               <button type="button" disabled={busy} onClick={() => changeView(true)} className="py-2 text-error">회원 탈퇴</button>

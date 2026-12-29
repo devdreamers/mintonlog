@@ -63,3 +63,13 @@ it.each([account(['google']), account(['google', 'kakao'], 'other')])('남은 �
   expect(unlinkIdentity).not.toHaveBeenCalled()
   expect(linkIdentity).not.toHaveBeenCalled()
 })
+
+it('계정 설정의 JSON 버튼은 권한이 있을 때만 표시한다', () => {
+  const props = { name: '민턴', accountId: 'owner', linkResult: null }
+  const view = render(<AccountSettings {...props} />)
+  expect(screen.queryByText('가져오기')).toBeNull()
+  expect(screen.queryByText('내보내기')).toBeNull()
+  view.rerender(<AccountSettings {...props} canTransfer />)
+  expect(screen.getByText('가져오기')).toBeInTheDocument()
+  expect(screen.getByText('내보내기')).toBeInTheDocument()
+})
