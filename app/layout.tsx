@@ -3,6 +3,8 @@ import type { Metadata, Viewport } from 'next'
 import { Suspense, type ReactNode } from 'react'
 import './globals.css'
 import NavBar from '@/components/NavBar'
+import tabIcon from '../public/minton-192.png'
+import touchIcon from '../public/apple-touch-icon.png'
 
 export const viewport: Viewport = {
   colorScheme: 'light dark',
@@ -15,8 +17,8 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   applicationName: 'Minton Log',
   icons: {
-    apple: { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
-    icon: { url: '/minton-192.png', sizes: '192x192', type: 'image/png' },
+    apple: { url: touchIcon.src, sizes: '180x180', type: 'image/png' },
+    icon: { url: tabIcon.src, sizes: '192x192', type: 'image/png' },
   },
   title: 'Minton Log — 배드민턴 대회 이력',
   description: '나의 배드민턴 대회 이력과 수상 결과를 한 곳에서 관리',
