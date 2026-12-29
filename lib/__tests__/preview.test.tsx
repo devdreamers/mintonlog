@@ -98,25 +98,20 @@ it('이력은 최신순, 연도별 추이와 선택 연도의 최근 6개 대회
   fireEvent.click(screen.getByLabelText(/2026-07-01 .* 대회 정보/))
   expect(screen.getByRole('tooltip')).toBeVisible()
   fireEvent.click(older)
-  expect(labels()).toEqual(['01/01'])
+  const earliest = ['01/01', ...latest.slice(0, 5)]
+  expect(labels()).toEqual(earliest)
   expect(screen.queryByRole('tooltip')).toBeNull()
   expect(older).toBeDisabled()
   fireEvent.click(newer)
   expect(labels()).toEqual(latest)
 
-  function swipe(x: number, y: number) {
-    const chart = screen.getByRole('img', { name: /평균 득점차와 승률/ })
-    fireEvent.touchStart(chart, { touches: [{ clientX: 100, clientY: 100 }] })
-    fireEvent.touchEnd(chart, { touches: [], changedTouches: [{ clientX: x, clientY: y }] })
-  }
-  swipe(160, 220)
-  swipe(115, 100)
+  const track = screen.getByLabelText(/2026-07-01 .* 대회 정보/).parentElement!
+  Object.defineProperties(track, { clientWidth: { value: 300 }, scrollWidth: { value: 350 } })
+  fireEvent.scroll(track, { target: { scrollLeft: 0 } })
+  expect(labels()).toEqual(earliest)
+  fireEvent.scroll(track, { target: { scrollLeft: 50 } })
   expect(labels()).toEqual(latest)
-  swipe(180, 100)
-  expect(labels()).toEqual(['01/01'])
-  swipe(20, 100)
-  expect(labels()).toEqual(latest)
-  swipe(180, 100)
+  fireEvent.scroll(track, { target: { scrollLeft: 0 } })
   history.replaceState(null, '', '/preview/stats?year=2026')
   view.rerender(<PreviewAccount view="stats" />)
   expect(labels()).toEqual(latest)
