@@ -21,7 +21,7 @@ interface Props {
 export default function AccountSettings({ name, accountId, canTransfer, providers, linkResult }: Props) {
   const router = useRouter()
   const dialog = useRef<HTMLDialogElement>(null)
-  const [draft, setDraft] = useState(name)
+  const [draft, setDraft] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [confirmed, setConfirmed] = useState(false)
@@ -83,6 +83,7 @@ export default function AccountSettings({ name, accountId, canTransfer, provider
   }
 
   function changeView(remove: boolean) {
+    setDraft(null)
     setUnlink(null)
     setNotice('')
     setConfirming(remove)
@@ -92,6 +93,7 @@ export default function AccountSettings({ name, accountId, canTransfer, provider
 
   async function save(event: FormEvent) {
     event.preventDefault()
+    if (busy || draft === null) return
     const nickname = draft.trim()
     if (!nickname || nickname.includes('@') || Array.from(nickname).length > NAME_LIMIT) {
       setError(`@ 없이 1~${NAME_LIMIT}자로 입력해 주세요.`)
@@ -140,7 +142,6 @@ export default function AccountSettings({ name, accountId, canTransfer, provider
       <button type="button" aria-label={name + '님 계정 설정'} aria-haspopup="dialog"
         className="flex min-w-0 items-center py-2 text-sm text-white hover:underline"
         onClick={() => {
-          setDraft(name)
           changeView(false)
           dialog.current?.showModal()
         }}>
@@ -149,7 +150,15 @@ export default function AccountSettings({ name, accountId, canTransfer, provider
       </button>
       <dialog ref={dialog} aria-labelledby="account-title" onCancel={e => { if (busy) e.preventDefault() }}
         className="m-auto w-[calc(100%-2rem)] max-w-sm max-h-[90dvh] overflow-y-auto rounded-2xl bg-surface p-6 text-heading shadow-xl backdrop:bg-black/50">
-        <h2 id="account-title" className="text-lg font-bold">{unlink ? labels[unlink] + ' 연결을 해제하시겠어요?' : confirming ? '정말 탈퇴하시겠어요?' : '계정 설정'}</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="account-title" className="text-lg font-bold">{unlink ? labels[unlink] + ' 연결을 해제하시겠어요?' : confirming ? '정말 탈퇴하시겠어요?' : '계정 설정'}</h2>
+          <button type="button" aria-label="계정 설정 닫기" disabled={busy} onClick={() => dialog.current?.close()}
+            className="-my-2 -mr-2 grid size-10 shrink-0 place-items-center rounded-full text-secondary hover:bg-soft">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <path d="M4 4l12 12M16 4 4 16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
         {unlink ? (
           <div className="mt-4 space-y-4 break-keep text-sm leading-relaxed text-body">
             <p>앞으로 {unlink === 'google' ? '카카오' : 'Google'} 계정으로 로그인해 주세요. 대회 기록과 분석 데이터는 그대로 유지돼요.</p>
@@ -182,17 +191,28 @@ export default function AccountSettings({ name, accountId, canTransfer, provider
           </div>
         ) : (
           <>
-            <form onSubmit={save}>
-              <label className="mt-4 block text-sm font-semibold">닉네임
-                <input value={draft} disabled={busy} onChange={e => { setDraft(e.target.value); setError('') }}
-                  className="mt-2 w-full rounded-lg border border-field bg-inset px-3 py-2 text-base font-normal focus:outline-accent" />
-              </label>
-              <p className="mt-2 text-sm text-secondary">공유 페이지에 이 이름이 표시돼요.</p>
-              <div className="mt-5 flex justify-end gap-2 text-sm">
-                <button type="button" disabled={busy} onClick={() => dialog.current?.close()} className="rounded-lg bg-soft px-4 py-2">취소</button>
-                <button disabled={busy} className="rounded-lg bg-violet-700 px-4 py-2 text-white">저장</button>
-              </div>
-            </form>
+            <section className="mt-4 text-sm">
+              <h3 id="nickname-label" className="mb-2 font-semibold">닉네임</h3>
+              {draft === null ? (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 break-all text-body">{name}</span>
+                  <button type="button" disabled={busy} onClick={() => { setError(''); setDraft(name) }}
+                    className="shrink-0 rounded-lg bg-soft px-3 py-2 font-semibold text-accent">수정</button>
+                </div>
+              ) : (
+                <form onSubmit={save}>
+                  <div className="flex items-center gap-2">
+                    <input autoFocus aria-labelledby="nickname-label" value={draft} disabled={busy}
+                      onChange={e => { setDraft(e.target.value); setError('') }}
+                      className="min-w-0 flex-1 rounded-lg border border-field bg-inset px-3 py-2 text-base focus:outline-accent" />
+                    <button type="button" disabled={busy} onClick={() => { setDraft(null); setError('') }}
+                      className="shrink-0 rounded-lg bg-soft px-3 py-2">취소</button>
+                    <button type="submit" disabled={busy} className="shrink-0 rounded-lg bg-violet-700 px-3 py-2 text-white">저장</button>
+                  </div>
+                  <p className="mt-2 text-xs text-secondary">공유 페이지에 이 이름이 표시돼요.</p>
+                </form>
+              )}
+            </section>
             <section className="mt-5 border-t border-line pt-4 text-sm">
               <h3 className="mb-2 font-semibold">로그인 계정 관리</h3>
               {linked.length ? methods.map(method => {
