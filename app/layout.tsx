@@ -12,6 +12,11 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
+  applicationName: 'Minton Log',
+  icons: {
+    apple: { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+    icon: { url: '/minton-192.png', sizes: '192x192', type: 'image/png' },
+  },
   title: 'Minton Log — 배드민턴 대회 이력',
   description: '나의 배드민턴 대회 이력과 수상 결과를 한 곳에서 관리',
   openGraph: {
