@@ -37,6 +37,7 @@ export default function PerformanceChart({ data }: { data: Trend }) {
   const y = (v: number) => 22 + 132 * (high - v / step) / (high - low)
   const rateY = (v: number) => 22 + 132 * (1 - v / 100)
   const zero = y(0)
+  const barWidth = Math.min(25, 260 / data.length * 0.75)
   const points = data.map((d, i) => ({
     ...d, x: 24 + (i + 0.5) * 260 / data.length, bar: y(d.value), line: rateY(d.winRate),
   }))
@@ -65,7 +66,7 @@ export default function PerformanceChart({ data }: { data: Trend }) {
             <text key={rate} x="290" y={rateY(rate)+3} fontSize="9" className={mint} fill="currentColor">{rate}%</text>
           ))}
           {points.map((p, i) => (
-            <rect key={i} x={p.x-12} y={Math.min(zero,p.bar)} width="24" rx="3"
+            <rect key={i} x={p.x - barWidth / 2} y={Math.min(zero,p.bar)} width={barWidth} rx="3"
               height={Math.abs(zero-p.bar)} fill={p.value < 0 ? 'var(--color-loss)' : 'var(--chart-violet)'}
               opacity={active === i ? 0.85 : 0.55} />
           ))}
@@ -77,7 +78,7 @@ export default function PerformanceChart({ data }: { data: Trend }) {
             return (
               <g key={i} textAnchor="middle" fontSize="10.5" fontWeight="600">
                 <circle cx={p.x} cy={p.line} r="4" fill="var(--color-teal-500)" stroke="var(--color-surface)" strokeWidth="1.5" />
-                <g fontSize="9.5" fontWeight="300" stroke="var(--color-surface)" strokeWidth="3" paintOrder="stroke">
+                <g fontSize="9" fontWeight="300" stroke="var(--color-surface)" strokeWidth="3" paintOrder="stroke">
                   <text x={p.x} y={p.line + (above ? -9 : 15)} className={mint} fill="currentColor">{p.winRate}%</text>
                   <text x={p.x} y={p.bar + (above ? 14 : -7)} fill={p.value < 0 ? 'var(--color-loss)' : 'var(--chart-violet)'}>{signed(p.value)}</text>
                 </g>
