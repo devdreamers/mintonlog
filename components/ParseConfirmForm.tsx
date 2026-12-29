@@ -195,6 +195,12 @@ export default function ParseConfirmForm({
         {hint(confidence.partner)}
       </div>
 
+      <label className="block text-sm font-medium text-body">
+        우리 팀 이름 (선택)
+        <input name="team_name" defaultValue={parsed.team_name ?? ''} placeholder="예) 민턴클럽"
+          className="mt-1 w-full rounded-lg border border-field px-3 py-2.5 font-normal focus:border-violet-400 focus:outline-none" />
+      </label>
+
       {/* 경기 기록 */}
       <div>
         <div className="mb-2 flex items-center justify-between">

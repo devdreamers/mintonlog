@@ -12,6 +12,7 @@ interface Props {
 export default function ImportForm({ payload }: Props) {
   const router = useRouter()
   const [partner, setPartner] = useState('')
+  const [teamName, setTeamName] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -40,6 +41,7 @@ export default function ImportForm({ payload }: Props) {
         placement: payload.p,
         venue: payload.v || null,
         partner: partner.trim() || null,
+        team_name: teamName.trim() || null,
         screenshot_url: '',
       })
       .select('id')
@@ -120,6 +122,12 @@ export default function ImportForm({ payload }: Props) {
           className="w-full rounded-xl border border-field px-4 py-3 text-sm focus:border-violet-400 focus:outline-none"
         />
       </div>
+
+      <label className="block text-sm font-semibold text-body">
+        우리 팀 이름 (선택)
+        <input value={teamName} onChange={e => setTeamName(e.target.value)} placeholder="예) 민턴클럽"
+          className="mt-1 w-full rounded-xl border border-field px-4 py-3 font-normal focus:border-violet-400 focus:outline-none" />
+      </label>
 
       {error && (
         <p className="rounded-xl bg-error-panel px-4 py-2 text-sm text-error">{error}</p>
