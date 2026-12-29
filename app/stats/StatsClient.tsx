@@ -82,16 +82,14 @@ function DonutChart({ data }: { data: { label: string; count: number; color: str
   if (total === 0) return null
   const R = 36, CX = 48, CY = 48, C = 2 * Math.PI * R
 
-  let offset = 0
-  const segs = data.map((d) => {
-    const dash = (d.count / total) * C
-    const s = { ...d, dash, offset }
-    offset += dash
-    return s
-  })
+  const segs = data.map((d, i) => ({
+    ...d,
+    dash: (d.count / total) * C,
+    offset: (data.slice(0, i).reduce((sum, item) => sum + item.count, 0) / total) * C,
+  }))
 
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex flex-wrap items-center justify-center gap-3">
       <svg viewBox="0 0 96 96" className="h-20 w-20 -rotate-90 shrink-0">
         {segs.map((s, i) => (
           <circle
@@ -105,12 +103,16 @@ function DonutChart({ data }: { data: { label: string; count: number; color: str
           />
         ))}
       </svg>
-      <div className="flex flex-col gap-1.5">
-        {segs.map((s, i) => (
-          <div key={i} className="flex items-center gap-2">
-            <div className="h-2.5 w-2.5 rounded-sm shrink-0" style={{ backgroundColor: s.color }} />
-            <span className="text-xs text-gray-600">{s.label}</span>
-            <span className="text-xs text-gray-400">{s.count}회 ({Math.round((s.count / total) * 100)}%)</span>
+      <div className="flex min-w-0 grow basis-28 flex-col gap-1.5 text-xs">
+        {segs.map(s => (
+          <div key={s.label} className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5">
+            <span className="flex items-center gap-1.5 whitespace-nowrap text-gray-600">
+              <span className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: s.color }} />
+              {s.label}
+            </span>
+            <span className="ml-auto whitespace-nowrap tabular-nums text-gray-500">
+              {s.count}회 ({Math.round((s.count / total) * 100)}%)
+            </span>
           </div>
         ))}
       </div>
@@ -199,7 +201,7 @@ export default function StatsClient({
             </div>
 
             {/* 평균 득점차 + 종목 비율 */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3">
               <div className="rounded-2xl bg-white p-4 shadow-sm">
                 <p className="text-xs text-gray-400">평균 득점차</p>
                 {avgScoreDiff !== null ? (
