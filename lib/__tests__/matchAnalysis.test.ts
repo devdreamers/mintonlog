@@ -39,3 +39,22 @@ it('점수 누락과 0대0은 득점차와 접전 통계에서 제외한다', ()
   expect(analysis.closeMatches.rate).toBeNull()
   expect(analysis.summary.totalMatches).toBe(2)
 })
+
+it('12/12 두 단판을 모두 지면 입력 순서가 달라도 평균 -12점, 승률 0%다', () => {
+  const day = { ...entries[0], date: '2026-12-12' }
+  const { analysis } = matchAnalysis([day], [
+    { ...match(0, 10), result: 'loss' }, match(0, -14),
+  ])
+  expect(analysis.chartData[0]).toMatchObject({
+    label: '12/12', value: -12, winRate: 0, details: { wins: 0, losses: 2 },
+  })
+  expect(analysis.avgScoreDiff).toBe(-12)
+})
+
+it('승리한 단판은 점수 좌우가 바뀌어도 양수이고 승률은 점수 없는 경기까지 센다', () => {
+  const { analysis } = matchAnalysis(entries, [
+    { ...match(0, -3), result: 'win' }, { ...match(0, -2), scores: [] },
+  ])
+  expect(analysis.chartData[0]).toMatchObject({ value: 3, winRate: 50 })
+  expect(analysis.closeMatches.rate).toBe(100)
+})

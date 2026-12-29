@@ -81,7 +81,7 @@ export default async function SharedPage({
       loadMatches<Score>(selected, 'tournament_id, result, scores'),
       supabase.auth.admin.getUserById(settings.user_id),
     ])
-    const { analysis, tStats } = matchAnalysis(selected, scores)
+    const { analysis, tStats } = matchAnalysis(selected, scores, view.includeDetails)
     const { tab } = view
     const title = user ? displayName(user) + '님의 ' + tab : tab
     const topPartners = tab === '경기분석' && view.includePartners ? luckyPartners(partners(tStats)) : []

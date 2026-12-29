@@ -10,19 +10,24 @@ export interface HistoryParams {
 
 // Separate immutable token keys for analysis and history, even for Total.
 export const analysisPrefixes = {
-  경기분석: 'stats-partners:',
+  경기분석: 'stats-trend:',
   시즌분석: 'stats-season:',
   파트너분석: 'stats-partner-detail:',
 } as const
 export type SharedTab = keyof typeof analysisPrefixes
 
 export function sharedAnalysis(value: string) {
-  // Legacy match summaries did not authorize any partner names.
-  if (value.startsWith('stats:')) return { tab: '경기분석' as const, filters: value.slice(6), includePartners: false }
+  // Preserve the disclosure limits of links issued before tournament tooltips.
+  for (const prefix of ['stats:', 'stats-partners:']) {
+    if (value.startsWith(prefix)) return {
+      tab: '경기분석' as const, filters: value.slice(prefix.length),
+      includePartners: prefix === 'stats-partners:', includeDetails: false,
+    }
+  }
   for (const tab of Object.keys(analysisPrefixes) as SharedTab[]) {
     const prefix = analysisPrefixes[tab]
     if (value.startsWith(prefix)) {
-      return { tab, filters: value.slice(prefix.length), includePartners: tab !== '시즌분석' }
+      return { tab, filters: value.slice(prefix.length), includePartners: tab !== '시즌분석', includeDetails: tab === '경기분석' }
     }
   }
   return null

@@ -184,7 +184,7 @@ it('경기·시즌·파트너별 링크를 따로 발급하고 상대분석은 �
   fireEvent.click(screen.getByText('공유'))
   await waitFor(() => expect(writeText).toHaveBeenCalledOnce())
   expect(db.insert).toHaveBeenCalledWith({
-    filters: 'stats-partners:' + query.replace('&award=1', ''),
+    filters: 'stats-trend:' + query.replace('&award=1', ''),
   })
   for (const [tab, prefix] of [['시즌분석', 'stats-season:'], ['파트너분석', 'stats-partner-detail:']]) {
     fireEvent.click(screen.getByText(tab))
@@ -205,7 +205,7 @@ it('고정 분석 공유는 주소 변경을 무시하고 집계만 전달한다
   render(page)
   expect(screen.getByText('민턴왕님의 경기분석')).toBeInTheDocument()
   expect(screen.getByText('2회 중 1회 입상')).toBeInTheDocument()
-  expect(screen.getByText('평균 득점차 변화 추이')).toBeInTheDocument()
+  expect(screen.getByText('대회별 경기력 추이')).toBeInTheDocument()
   expect(screen.getByText('+6.0점')).toBeInTheDocument()
   expect(screen.getByText('접전 승률')).toBeInTheDocument()
   expect(screen.getByText('데이터가 부족해요')).toBeInTheDocument()
@@ -360,7 +360,7 @@ it.each([
   expect(screen.getByText('민턴왕님의 ' + tab)).toBeInTheDocument()
   expect(screen.queryByRole('button')).toBeNull()
   expect(screen.queryByRole('combobox')).toBeNull()
-  expect(screen.queryByText('평균 득점차 변화 추이')).toBeNull()
+  expect(screen.queryByText('대회별 경기력 추이')).toBeNull()
   fireEvent.click(screen.getByText(heading))
   expect(screen.getByText('서울 대회').closest('details')).toHaveAttribute('open')
   expect(screen.getByText('부산 대회')).toBeVisible()
@@ -373,4 +373,23 @@ it.each(['stats-season:', 'stats-partner-detail:'])('%s 전체 공유의 필터�
   fireEvent.change(screen.getByLabelText('연도'), { target: { value: '2026' } })
   expect(push).toHaveBeenLastCalledWith('/s/' + token + '?year=2026', { scroll: false })
   expect(screen.queryByText('공유')).toBeNull()
+})
+
+it('새 경기분석 링크에서 날짜로 대회 정보를 열고 바깥 클릭이나 Escape로 닫는다', async () => {
+  mockDatabase('stats-trend:scope=' + encodeURIComponent('전국'))
+  const page = await openLink({ scope: '지역' })
+  expect(JSON.stringify(page.props)).not.toMatch(/인천 대회|김민|opponent1/)
+  expect(JSON.stringify(page.props.chartData)).not.toMatch(/비공개 체육관|partner|venue/)
+  render(page)
+  const button = screen.getByRole('button', { name: /서울 대회/ })
+  fireEvent.click(button)
+  expect(screen.getByRole('tooltip')).toHaveTextContent('서울 대회')
+  expect(screen.getByRole('tooltip')).toHaveTextContent('공동3위 · 1승 0패')
+  expect(screen.getByRole('tooltip')).toHaveTextContent('평균 득점차 +6.0점 · 승률 100%')
+  fireEvent.pointerDown(document.body)
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  fireEvent.focus(button)
+  expect(screen.getByRole('tooltip')).toBeInTheDocument()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(screen.queryByRole('tooltip')).toBeNull()
 })

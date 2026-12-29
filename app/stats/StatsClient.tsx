@@ -1,6 +1,7 @@
 'use client'
 
-import { useId, useState } from 'react'
+import PerformanceChart, { signed, type Trend } from './PerformanceChart'
+import { useState } from 'react'
 import ShareButton from '@/components/ShareButton'
 import { analysisPrefixes, filterQuery, type SharedTab } from '@/lib/history'
 import FilterChips from '@/components/FilterChips'
@@ -23,7 +24,7 @@ interface Summary {
 interface Props {
   shared?: { tab: SharedTab; title: string; path: string; locked: boolean; topPartners: ReturnType<typeof luckyPartners> }
   summary: Summary
-  chartData: { label: string; value: number }[]
+  chartData: Trend
   avgScoreDiff: number | null
   closeMatches: { wins: number; losses: number; rate: number | null } | null
   eventBreakdown: { event: string; count: number }[]
@@ -38,56 +39,6 @@ interface Props {
 // ── Event colors ───────────────────────────────────────────────────────────
 const EVENT_COLORS: Record<string, string> = {
   여복: 'var(--chart-violet)', 혼복: '#10b981', 남복: '#3b82f6', 남단: '#f59e0b', 여단: '#ec4899',
-}
-
-// ── SVG Line Chart ─────────────────────────────────────────────────────────
-function signed(value: number) {
-  return (value > 0 ? '+' : '') + value.toFixed(1)
-}
-
-function LineChart({ data }: { data: Props['chartData'] }) {
-  const gradient = useId()
-  if (!data.length) return <p className="py-6 text-center text-sm text-muted">점수가 기록된 경기가 없어요.</p>
-
-  const values = data.map(d => d.value)
-  const step = Math.max(1, Math.ceil(Math.max(...values.map(Math.abs)) / 3))
-  const high = Math.max(1, Math.ceil(Math.max(...values) / step))
-  const low = Math.min(-1, Math.floor(Math.min(...values) / step))
-  const ticks = Array.from({ length: high - low + 1 }, (_, i) => (high - i) * step)
-  const y = (value: number) => 18 + 110 * (high - value / step) / (high - low)
-  const pts = data.map((d, i) => ({
-    ...d, x: data.length === 1 ? 170 : 40 + i * 260 / (data.length - 1), y: y(d.value),
-  }))
-  const zero = high / (high - low)
-
-  return (
-    <svg viewBox="0 0 320 160" className="w-full" role="img"
-      aria-label={data.map(d => d.label + ' ' + signed(d.value) + '점').join(', ')}>
-      <defs>
-        <linearGradient id={gradient} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="18" y2="128">
-          <stop offset={zero} stopColor="var(--chart-violet)" />
-          <stop offset={zero} stopColor="var(--color-loss)" />
-        </linearGradient>
-      </defs>
-      {ticks.map(v => (
-        <g key={v}>
-          <line x1="26" x2="307" y1={y(v)} y2={y(v)} stroke={v === 0 ? 'var(--color-muted)' : 'var(--color-line)'}
-            strokeDasharray={v === 0 ? '4 3' : undefined} />
-          <text x="22" y={y(v) + 3} textAnchor="end" fill="var(--color-muted)" fontSize="9">{v}</text>
-        </g>
-      ))}
-      {pts.length > 1 && <polyline points={pts.map(p => p.x + ',' + p.y).join(' ')}
-        fill="none" stroke={'url(#' + gradient + ')'} strokeWidth="2.5" strokeLinejoin="round" />}
-      {pts.map((p, i) => (
-        <g key={i} fill={p.value < 0 ? 'var(--color-loss)' : 'var(--chart-violet)'}>
-          <circle cx={p.x} cy={p.y} r="4" stroke="var(--color-surface)" strokeWidth="1.5" />
-          <text x={p.x} y={p.y + (p.value < 0 ? 14 : -8)} textAnchor="middle" fontSize="10" fontWeight="600"
-            stroke="var(--color-surface)" strokeWidth="3" paintOrder="stroke">{signed(p.value)}</text>
-          <text x={p.x} y="156" textAnchor="middle" fill="var(--color-muted)" fontSize="9">{p.label}</text>
-        </g>
-      ))}
-    </svg>
-  )
 }
 
 function CloseMatchCard({ wins, losses, rate }: NonNullable<Props['closeMatches']>) {
@@ -246,14 +197,14 @@ export default function StatsClient({
         {tab === '경기분석' && (
           <>
             <div className="rounded-2xl bg-surface p-4 shadow-sm">
-              <h2 className="font-semibold text-strong">평균 득점차 변화 추이</h2>
+              <h2 className="font-semibold text-strong">대회별 경기력 추이</h2>
               <div className="mb-3 mt-1 flex flex-wrap items-center justify-between gap-1 text-xs text-muted">
                 <span>{chartData.length ? '최근 ' + chartData.length + '개 대회' : '점수 기록 기준'}</span>
-                <span>전체 평균 <strong className={avgScoreDiff !== null && avgScoreDiff < 0 ? 'text-loss' : 'text-accent'}>
+                <span>전체 평균 득점차 <strong className={avgScoreDiff !== null && avgScoreDiff < 0 ? 'text-loss' : 'text-accent'}>
                   {avgScoreDiff === null ? '—' : signed(avgScoreDiff) + '점'}
                 </strong></span>
               </div>
-              <LineChart data={chartData} />
+              <PerformanceChart key={query ?? label} data={chartData} />
             </div>
 
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3">

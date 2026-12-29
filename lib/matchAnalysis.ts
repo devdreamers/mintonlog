@@ -5,7 +5,7 @@ import type { Match, Tournament } from '@/types'
 export type Score = Pick<Match, 'tournament_id' | 'result' | 'scores'>
 
 // Tournaments must be ordered by date, then id, oldest first.
-export function matchAnalysis(tournaments: (HistoryItem & Partial<Pick<Tournament, 'partner'>>)[], matches: Score[]) {
+export function matchAnalysis(tournaments: (HistoryItem & Partial<Pick<Tournament, 'partner'>>)[], matches: Score[], includeDetails = true) {
   // Group matches by tournament
   const byTid: Record<string, Score[]> = Object.create(null)
   for (const m of matches) {
@@ -35,14 +35,17 @@ export function matchAnalysis(tournaments: (HistoryItem & Partial<Pick<Tournamen
   // Each scored match has equal weight, even when it contains multiple games.
   let totalDiff = 0, scored = 0, closeWins = 0, closeLosses = 0
   const trend = []
-  for (const t of tournaments) {
+  for (const t of tStats) {
     let diffSum = 0, count = 0
     for (const { scores, result } of byTid[t.id] ?? []) {
       if (!Array.isArray(scores) || !scores.length || scores.some(g =>
         !g || !Number.isInteger(g.us) || !Number.isInteger(g.them) ||
         g.us < 0 || g.them < 0 || g.us === g.them
       )) continue
-      const diff = scores.reduce((sum, g) => sum + g.us - g.them, 0)
+      // For one game the result determines the sign, even if scores were entered in reverse.
+      // Across several games the losing team can still score more points overall.
+      const rawDiff = scores.reduce((sum, g) => sum + g.us - g.them, 0)
+      const diff = scores.length === 1 ? Math.abs(rawDiff) * (result === 'win' ? 1 : -1) : rawDiff
       diffSum += diff
       count++
       if (Math.abs(diff) <= 3) {
@@ -53,7 +56,14 @@ export function matchAnalysis(tournaments: (HistoryItem & Partial<Pick<Tournamen
     if (!count) continue
     totalDiff += diffSum
     scored += count
-    trend.push({ label: t.date.slice(5).replace('-', '/'), value: +(diffSum / count).toFixed(1) })
+    trend.push({
+      label: t.date.slice(5).replace('-', '/'), value: +(diffSum / count).toFixed(1),
+      winRate: t.winRate!,
+      details: includeDetails ? {
+        name: t.name, date: t.date, event: t.event, category: t.category, scope: t.scope,
+        placement: t.placement, wins: t.wins, losses: t.losses,
+      } : null,
+    })
   }
   const chartData = trend.slice(-6)
   const avgScoreDiff = scored ? +(totalDiff / scored).toFixed(1) : null
