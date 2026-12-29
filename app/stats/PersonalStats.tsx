@@ -1,5 +1,6 @@
 'use client'
 
+import { useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { selectTournaments } from '@/lib/history'
 import { matchAnalysis } from '@/lib/matchAnalysis'
@@ -15,6 +16,7 @@ export default function PersonalStats({ tournaments, matches }: {
   tournaments: StatsTournament[]
   matches: StatsMatch[]
 }) {
+  const allOpponents = useMemo(() => opponents(tournaments, matches), [tournaments, matches])
   const params = useSearchParams()
   const { selected, filters, label } = selectTournaments(tournaments, Object.fromEntries(params))
   const ids = new Set(selected.map(t => t.id))
@@ -23,6 +25,6 @@ export default function PersonalStats({ tournaments, matches }: {
 
   return (
     <StatsClient {...analysis} localFilters filters={filters} label={label}
-      partnerStats={partners(tStats)} opponentStats={opponents(selected, games)} seasonStats={tStats} />
+      partnerStats={partners(tStats)} opponentStats={allOpponents} rankingIds={ids} seasonStats={tStats} />
   )
 }

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { rankings, type Opponent } from '@/lib/opponents'
 
 function Records({ rows, ranked = false }: { rows: Opponent[]; ranked?: boolean }) {
@@ -37,24 +37,24 @@ function Records({ rows, ranked = false }: { rows: Opponent[]; ranked?: boolean 
   )
 }
 
-export default function OpponentAnalysis({ data }: { data: Opponent[] }) {
+export default function OpponentAnalysis({ data, rankingIds }: { data: Opponent[]; rankingIds?: ReadonlySet<string> }) {
   const [query, setQuery] = useState('')
   const term = query.trim().toLowerCase()
-  const results = data.filter(o => o.name.toLowerCase().includes(term))
+  const results = !term ? [] : data.filter(o => o.name.toLowerCase().includes(term))
     .sort((a, b) => b.lastDate.localeCompare(a.lastDate))
-  const ranks = rankings(data)
+  const ranks = useMemo(() => rankings(data, rankingIds), [data, rankingIds])
   const sections = [
     { title: '최다 대결 상대', hint: '대결 횟수순 · 동률이면 최근 대결순', rows: ranks.frequent },
     { title: '나의 천적', hint: '2경기 이상 · 내 승률 50% 미만 · 최근 대결순', rows: ranks.nemesis },
   ]
-  if (!data.length) return <p className="py-6 text-center text-sm text-muted">선택한 조건에 상대 기록이 없어요.</p>
+  if (!data.length) return <p className="py-6 text-center text-sm text-muted">아직 상대 기록이 없어요.</p>
   return (
     <>
       <section className="rounded-2xl bg-surface p-4 shadow-sm">
         <input type="search" aria-label="상대 검색" placeholder="상대 이름 또는 팀명 검색"
           value={query} onChange={e => setQuery(e.target.value)}
           className="w-full rounded-xl border border-line px-3 py-2 focus:outline-violet-500" />
-        <p className="mt-2 text-xs text-muted">이름으로 검색하면 개인 전적을, 팀명으로 검색하면 팀 전적을 볼 수 있어요.</p>
+        <p className="mt-2 text-xs text-muted">연도·종목·구분에 관계없이 전체 경기에서 검색해요.</p>
         {term && <>
           <p role="status" className="mt-3 text-sm font-semibold">검색 결과 {results.length}건</p>
           <Records rows={results} />

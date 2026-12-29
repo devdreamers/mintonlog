@@ -60,12 +60,14 @@ function recent(a: Opponent, b: Opponent) {
     a.key.localeCompare(b.key, 'ko')
 }
 
-export function rankings(data: Opponent[]) {
+export function rankings(data: Opponent[], tournamentIds?: ReadonlySet<string>) {
   // Keep the existing player-first rankings. Only unnamed matches rank by team.
   const all = data.flatMap(o => {
-    if (!o.team) return [o]
-    const unnamed = o.games.filter(g => !g.players.length)
-    return unnamed.length ? [{ ...o, ...summary(unnamed) }] : []
+    const games = o.games.filter(g =>
+      (!tournamentIds || tournamentIds.has(g.tournamentId)) && (!o.team || !g.players.length)
+    )
+    if (!games.length) return []
+    return [games.length === o.games.length ? o : { ...o, ...summary(games) }]
   })
   const repeat = all.filter(o => o.games.length >= 2)
   return {

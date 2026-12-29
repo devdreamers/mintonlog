@@ -35,6 +35,7 @@ interface Props {
   filters: { years: string[]; year: string; event: string; scope: string }
   label: string
   opponentStats: Opponent[]
+  rankingIds?: ReadonlySet<string>
   seasonStats: SeasonEntry[]
 }
 
@@ -118,7 +119,7 @@ type Tab = (typeof TABS)[number]
 // ── Main component ─────────────────────────────────────────────────────────
 export default function StatsClient({
   summary, chartData, avgScoreDiff, closeMatches, eventBreakdown,
-  venueStats, partnerStats, opponentStats, seasonStats, filters, label, localFilters, shared,
+  venueStats, partnerStats, opponentStats, rankingIds, seasonStats, filters, label, localFilters, shared,
 }: Props) {
   const [activeTab, setTab] = useState<Tab>('경기분석')
   const tab = shared?.tab ?? activeTab
@@ -298,7 +299,7 @@ export default function StatsClient({
         )}
 
         {/* ══════════════════════════════════════════ 상대분석 */}
-        {tab === '상대분석' && <OpponentAnalysis data={opponentStats} />}
+        {tab === '상대분석' && <OpponentAnalysis data={opponentStats} rankingIds={rankingIds} />}
       </div>
     </main>
   )
