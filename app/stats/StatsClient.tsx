@@ -2,6 +2,7 @@
 
 import PerformanceChart, { signed, type Trend } from './PerformanceChart'
 import { useState } from 'react'
+import SaveScreenButton from '@/components/SaveScreenButton'
 import ShareButton from '@/components/ShareButton'
 import { analysisPrefixes, filterQuery, type SharedTab } from '@/lib/history'
 import FilterChips from '@/components/FilterChips'
@@ -166,7 +167,7 @@ export default function StatsClient({
 
       {/* ── Tabs ── */}
       {!shared && (
-        <div className="sticky top-0 z-10 flex border-b border-line bg-surface">
+        <div className="sticky top-0 z-20 flex border-b border-line bg-surface">
           {TABS.map((t) => (
             <button
               key={t}
@@ -187,9 +188,12 @@ export default function StatsClient({
       <div className="mx-auto max-w-lg px-5 pb-24 pt-5 flex flex-col gap-4">
 
         {query && (
-          <div className="flex items-center justify-between gap-2">
+          <div className="sticky top-[calc(2.5rem+1px)] z-10 flex items-center justify-between gap-2 bg-canvas py-1">
             <h1 className="break-keep text-sm font-semibold text-strong">{label} {tab}</h1>
-            <ShareButton key={query} query={query} />
+            <div className="flex items-start">
+              <ShareButton key={query} query={query} />
+              <SaveScreenButton title={tab} filters={filters} />
+            </div>
           </div>
         )}
 

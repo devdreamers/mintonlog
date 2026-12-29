@@ -403,3 +403,27 @@ it('Total 경기분석은 연도별로 표시하고 풍선팁용 대회 정보�
   expect(screen.getByText('연도별 경기력 추이')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /대회 정보/ })).toBeNull()
 })
+
+it('화면 저장은 공유 링크 없이 스크롤한 위치의 보이는 영역만 PNG로 내보낸다', async () => {
+  const capture = vi.fn().mockResolvedValue({
+    toBlob: (done: BlobCallback) => done(new Blob([], { type: 'image/png' })),
+  })
+  vi.doMock('html2canvas-pro', () => ({ default: capture }))
+  vi.stubGlobal('URL', class extends URL { static createObjectURL() { return "blob:test" } })
+  vi.stubGlobal('visualViewport', { pageTop: 430, pageLeft: 0, width: 390, height: 800, scale: 1 })
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  const db = mockDatabase('')
+  try {
+    render(<HistoryView items={items} params={{ year: '2026', event: '여복', award: '1' }} />)
+    fireEvent.click(screen.getByRole('button', { name: '저장' }))
+    await waitFor(() => expect(click).toHaveBeenCalledOnce())
+    expect(capture).toHaveBeenCalledWith(document.body, expect.objectContaining({
+      x: 0, y: 430, width: 390, height: 800,
+    }))
+    expect(click.mock.contexts[0]).toHaveProperty('download', 'MintonLog_2026년_여복_수상_대회기록.png')
+    expect(db.insert).not.toHaveBeenCalled()
+  } finally {
+    click.mockRestore()
+    vi.doUnmock('html2canvas-pro')
+  }
+})

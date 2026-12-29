@@ -82,7 +82,7 @@ export default function AccountSettings({ name, accountId }: { name: string; acc
         <h2 id="account-title" className="text-lg font-bold">{confirming ? '정말 탈퇴하시겠어요?' : '계정 설정'}</h2>
         {confirming ? (
           <div className="mt-4 space-y-4 break-keep text-sm leading-relaxed text-body">
-            <p className="break-words">{name}님의 Minton Log 계정과 다음 정보가 삭제돼요. Google 계정은 유지돼요.</p>
+            <p className="break-words">{name}님의 Minton Log 계정과 다음 정보가 삭제돼요.</p>
             <ul className="list-disc space-y-1 rounded-xl bg-inset p-4 pl-8">
               <li>닉네임, 대회·경기 기록, 수상 실적과 분석 데이터</li>
               <li>업로드한 스크린샷과 모든 공유 링크</li>

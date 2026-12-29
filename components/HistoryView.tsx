@@ -3,6 +3,7 @@ import StatsBar from '@/components/StatsBar'
 import FilterChips from '@/components/FilterChips'
 import TournamentCard from '@/components/TournamentCard'
 import SharedTournament, { type SharedMatch } from './SharedTournament'
+import SaveScreenButton from './SaveScreenButton'
 import ShareButton from './ShareButton'
 import { filterQuery, history, type HistoryItem, type HistoryParams } from '@/lib/history'
 
@@ -41,7 +42,7 @@ export default function HistoryView({ items, params, shared }: Props) {
           <span className="ml-2 text-xs font-normal text-muted">공유 조건 고정</span>
         </div>
       ) : <FilterChips {...filters} sharedPath={shared?.path} />}
-      <div className="flex flex-wrap items-center justify-between border-b border-divider bg-surface px-4 py-1">
+      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between border-b border-divider bg-surface px-4 py-1">
         <span className="text-xs font-medium text-muted">{filters.award ? '수상 이력' : '대회 이력'} {visible.length}건</span>
         {shared ? (
           <span className="py-1.5 text-xs text-accent">읽기 전용</span>
@@ -57,6 +58,7 @@ export default function HistoryView({ items, params, shared }: Props) {
               분석
             </Link>
             <ShareButton key={query} query={query} />
+            <SaveScreenButton title="대회기록" filters={filters} />
           </div>
         )}
       </div>
