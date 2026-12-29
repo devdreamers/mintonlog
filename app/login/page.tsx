@@ -1,17 +1,40 @@
 'use client'
 
+import { Suspense, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
+function LoginError() {
+  const params = useSearchParams()
+  if (!params.has('error')) return null
+  return <p role="alert" className="mt-4 text-center text-sm text-red-200">
+    로그인을 완료하지 못했어요. 다시 시도해 주세요.
+  </p>
+}
+
 export default function LoginPage() {
-  async function handleGoogleLogin() {
-    const supabase = createClient()
-    const next = new URLSearchParams(window.location.search).get('next') ?? '/'
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
-      },
-    })
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  async function login(provider: 'google' | 'kakao') {
+    if (busy) return
+    setBusy(true)
+    setFailed(false)
+    try {
+      const supabase = createClient()
+      const next = new URLSearchParams(window.location.search).get('next') ?? '/'
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
+        },
+      })
+      if (error) setFailed(true)
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -52,7 +75,9 @@ export default function LoginPage() {
 
         {/* Google login button */}
         <button
-          onClick={handleGoogleLogin}
+          type="button"
+          disabled={busy}
+          onClick={() => login('google')}
           className="flex w-full items-center justify-center gap-3 rounded-2xl bg-white px-5 py-3.5 text-sm font-semibold text-gray-800 shadow-lg shadow-black/30 transition-all hover:bg-gray-50 active:scale-[0.98]"
         >
           <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24">
@@ -63,6 +88,26 @@ export default function LoginPage() {
           </svg>
           Google로 계속하기
         </button>
+
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => login('kakao')}
+          className="mt-3 flex w-full items-center justify-center gap-3 rounded-2xl bg-[#FEE500] px-5 py-3.5 text-sm font-semibold text-black/85 shadow-lg shadow-black/30 transition-all hover:brightness-95 active:scale-[0.98]"
+        >
+          <svg aria-hidden="true" className="size-5 shrink-0" viewBox="0 0 24 24" fill="black">
+            <path d="M12 2.5C5.92 2.5 1 6.35 1 11.1c0 3.06 2.04 5.74 5.12 7.26l-1.3 4.05c-.12.39.3.6.58.41l4.95-3.22c.54.06 1.09.1 1.65.1 6.08 0 11-3.85 11-8.6S18.08 2.5 12 2.5Z" />
+          </svg>
+          카카오 로그인
+        </button>
+
+        {failed ? (
+          <p role="alert" className="mt-4 text-center text-sm text-red-200">
+            로그인을 시작하지 못했어요. 다시 시도해 주세요.
+          </p>
+        ) : (
+          <Suspense fallback={null}><LoginError /></Suspense>
+        )}
 
         <p className="mt-5 text-center text-xs text-secondary">
           로그인 시 서비스 이용약관에 동의하는 것으로 간주됩니다

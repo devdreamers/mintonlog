@@ -5,11 +5,12 @@ import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 
 interface Props {
+  providers?: string[]
   name: string | null
   accountId: string | undefined
 }
 
-export default function NavBarClient({ name, accountId }: Props) {
+export default function NavBarClient({ name, accountId, providers }: Props) {
   const pathname = usePathname()
 
   const search = useSearchParams()
@@ -30,7 +31,7 @@ export default function NavBarClient({ name, accountId }: Props) {
         Minton <span className="text-violet-400">Log</span>
       </Link>
       {name && accountId ? (
-        <AccountSettings key={accountId} name={name} accountId={accountId} />
+        <AccountSettings providers={providers} linkResult={search.get('linkResult')} key={accountId} name={name} accountId={accountId} />
       ) : (
         <Link
           href="/login"
