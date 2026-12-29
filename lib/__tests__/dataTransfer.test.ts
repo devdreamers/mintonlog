@@ -64,3 +64,10 @@ it('현재 계정으로만 내보내며 응답을 캐시하지 않는다', async
   expect(response.headers.get('cache-control')).toContain('no-store')
   expect(await response.json()).toEqual([row])
 })
+
+it('대회별 팀 이름을 보존하고 이전 백업과 공백은 미입력으로 처리한다', async () => {
+  const rows = [{ ...row, team_name: '  봄클럽  ' }, row, { ...row, team_name: ' ' }]
+  expect((await send(rows)).status).toBe(204)
+  const { records } = rpc.mock.calls[0][1]
+  expect(records).toMatchObject([{ team_name: '봄클럽' }, { team_name: null }, { team_name: null }])
+})
