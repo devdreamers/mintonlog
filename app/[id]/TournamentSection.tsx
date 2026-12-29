@@ -63,6 +63,7 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
     router.refresh()
   }
 
+  const teamAndPartner = [tournament.team_name?.trim(), tournament.partner?.trim()].filter(Boolean).join(' · ')
   const meta = [tournament.scope, tournament.event, tournament.category, tournament.venue]
     .filter(Boolean)
     .join(' · ')
@@ -221,11 +222,8 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
                 )}
               </time>
               {meta && <p className="mt-0.5 text-xs text-caption">{meta}</p>}
-              {tournament.team_name && (
-                <p className="mt-0.5 break-words text-xs text-accent-soft">우리 팀 {tournament.team_name}</p>
-              )}
-              {tournament.partner && (
-                <p className="mt-0.5 text-xs text-accent-soft">파트너 {tournament.partner}</p>
+              {teamAndPartner && (
+                <p className="mt-0.5 break-words text-xs text-accent-soft">{teamAndPartner}</p>
               )}
             </div>
             <div className="flex shrink-0 flex-col items-end gap-2">
