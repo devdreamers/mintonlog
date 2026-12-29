@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
+import { selectTournaments, type HistoryParams } from '@/lib/history'
+import { opponents } from '@/lib/opponents'
 import StatsClient from './StatsClient'
 import type { Tournament, Match } from '@/types'
 import type { Metadata } from 'next'
@@ -13,23 +15,31 @@ function bestPlacement(placements: string[]): string | null {
   return placements[0] ?? null
 }
 
-export default async function StatsPage() {
+export default async function StatsPage({ searchParams }: { searchParams: Promise<HistoryParams> }) {
   const supabase = await createClient()
+  const all: Tournament[] = []
+  const pageSize = 1000
+  while (true) {
+    const { data, error } = await supabase.from('tournaments').select('*')
+      .order('date').order('id').range(all.length, all.length + pageSize - 1)
+    if (error) throw error
+    all.push(...data)
+    if (data.length < pageSize) break
+  }
+  const { selected: tournaments, filters, label } = selectTournaments(all, await searchParams)
 
-  const { data: rawT } = await supabase
-    .from('tournaments')
-    .select('*')
-    .order('date', { ascending: true })
-
-  const tournaments = (rawT ?? []) as Tournament[]
-
-  // matches는 반드시 본인 대회 ID 기준으로만 조회
-  const tournamentIds = tournaments.map((t) => t.id)
-  const { data: rawM } = tournamentIds.length > 0
-    ? await supabase.from('matches').select('*').in('tournament_id', tournamentIds)
-    : { data: [] }
-
-  const matches = (rawM ?? []) as Match[]
+  // Limit URL length and page through all matches for the selected tournaments.
+  const matches: Match[] = []
+  for (let i = 0; i < tournaments.length; i += 100) {
+    const ids = tournaments.slice(i, i + 100).map(t => t.id)
+    for (let start = 0; ; start += pageSize) {
+      const { data, error } = await supabase.from('matches').select('*')
+        .in('tournament_id', ids).order('id').range(start, start + pageSize - 1)
+      if (error) throw error
+      matches.push(...data)
+      if (data.length < pageSize) break
+    }
+  }
 
   // Group matches by tournament
   const byTid: Record<string, Match[]> = {}
@@ -44,7 +54,7 @@ export default async function StatsPage() {
     const wins = ms.filter((m) => m.result === 'win').length
     const losses = ms.filter((m) => m.result === 'loss').length
     return {
-      id: t.id, name: t.name, date: t.date, event: t.event,
+      id: t.id, name: t.name, date: t.date, event: t.event, scope: t.scope,
       venue: t.venue, partner: t.partner, placement: t.placement,
       wins, losses, total: ms.length,
       winRate: ms.length > 0 ? Math.round((wins / ms.length) * 100) : null,
@@ -108,36 +118,6 @@ export default async function StatsPage() {
     }))
     .sort((a, b) => b.tournaments - a.tournaments)
 
-  // Opponent stats (from opponent1 + opponent2)
-  const oppMap: Record<string, { wins: number; losses: number }> = {}
-  for (const m of matches) {
-    for (const name of [m.opponent1, m.opponent2].filter(Boolean) as string[]) {
-      if (!oppMap[name]) oppMap[name] = { wins: 0, losses: 0 }
-      if (m.result === 'win') oppMap[name].wins++
-      else oppMap[name].losses++
-    }
-  }
-  const opponentStats = Object.entries(oppMap)
-    .map(([name, s]) => ({ name, ...s, total: s.wins + s.losses, winRate: Math.round((s.wins / (s.wins + s.losses)) * 100) }))
-    .sort((a, b) => b.total - a.total)
-
-  // Season stats
-  const seasonMap: Record<string, { count: number; wins: number; losses: number }> = {}
-  for (const t of tStats) {
-    const month = parseInt(t.date.slice(5, 7))
-    const season = `${t.date.slice(0, 4)}-${month <= 6 ? '상반기' : '하반기'}`
-    if (!seasonMap[season]) seasonMap[season] = { count: 0, wins: 0, losses: 0 }
-    seasonMap[season].count++
-    seasonMap[season].wins += t.wins
-    seasonMap[season].losses += t.losses
-  }
-  const seasonStats = Object.entries(seasonMap)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([season, s]) => ({
-      season, ...s,
-      winRate: (s.wins + s.losses) > 0 ? Math.round((s.wins / (s.wins + s.losses)) * 100) : null,
-    }))
-
   return (
     <StatsClient
       summary={{ total: tournaments.length, totalMatches: matches.length, totalWins, totalLosses, winRate, best }}
@@ -146,8 +126,10 @@ export default async function StatsPage() {
       eventBreakdown={eventBreakdown}
       venueStats={venueStats}
       partnerStats={partnerStats}
-      opponentStats={opponentStats}
-      seasonStats={seasonStats}
+      filters={filters}
+      label={label}
+      opponentStats={opponents(tournaments, matches)}
+      seasonStats={tStats}
     />
   )
 }

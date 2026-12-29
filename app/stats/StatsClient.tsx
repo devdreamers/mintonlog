@@ -1,6 +1,10 @@
 'use client'
 
 import { useState } from 'react'
+import FilterChips from '@/components/FilterChips'
+import type { Opponent } from '@/lib/opponents'
+import OpponentAnalysis from './OpponentAnalysis'
+import SeasonAnalysis, { type SeasonEntry } from './SeasonAnalysis'
 
 // ── Types ──────────────────────────────────────────────────────────────────
 interface Summary {
@@ -19,8 +23,10 @@ interface Props {
   eventBreakdown: { event: string; count: number }[]
   venueStats: { venue: string; wins: number; losses: number; total: number; winRate: number }[]
   partnerStats: { partner: string; tournaments: number; wins: number; losses: number; winRate: number | null }[]
-  opponentStats: { name: string; wins: number; losses: number; total: number; winRate: number }[]
-  seasonStats: { season: string; count: number; wins: number; losses: number; winRate: number | null }[]
+  filters: { years: string[]; year: string; event: string; scope: string }
+  label: string
+  opponentStats: Opponent[]
+  seasonStats: SeasonEntry[]
 }
 
 // ── Event colors ───────────────────────────────────────────────────────────
@@ -134,7 +140,7 @@ type Tab = (typeof TABS)[number]
 // ── Main component ─────────────────────────────────────────────────────────
 export default function StatsClient({
   summary, chartData, avgScoreDiff, eventBreakdown,
-  venueStats, partnerStats, opponentStats, seasonStats,
+  venueStats, partnerStats, opponentStats, seasonStats, filters, label,
 }: Props) {
   const [tab, setTab] = useState<Tab>('경기분석')
 
@@ -144,14 +150,11 @@ export default function StatsClient({
     color: EVENT_COLORS[e.event] ?? '#94a3b8',
   }))
 
-  // 천적: lowest win rate, at least 1 match
-  const nemesis = [...opponentStats].sort((a, b) => a.winRate - b.winRate).slice(0, 5)
-
   return (
     <main>
       {/* ── Summary cards ── */}
       <div className="bg-[#1a1a2e] px-5 pb-8 pt-6">
-        <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-gray-400">전체 통계</p>
+        <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-gray-400">{label} 통계</p>
         <div className="grid grid-cols-2 gap-3">
           {[
             { label: '총 참가대회', value: `${summary.total}회` },
@@ -169,6 +172,8 @@ export default function StatsClient({
           {summary.totalWins}승 {summary.totalLosses}패
         </p>
       </div>
+
+      <FilterChips {...filters} />
 
       {/* ── Tabs ── */}
       <div className="sticky top-0 z-10 flex border-b border-gray-200 bg-white">
@@ -255,39 +260,7 @@ export default function StatsClient({
         )}
 
         {/* ══════════════════════════════════════════ 시즌분석 */}
-        {tab === '시즌분석' && (
-          <div className="rounded-2xl bg-white p-4 shadow-sm">
-            <p className="mb-3 font-semibold text-gray-800">시즌별 출전 현황</p>
-            {seasonStats.length === 0 ? (
-              <p className="py-6 text-center text-sm text-gray-400">데이터가 없어요</p>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {seasonStats.map((s) => (
-                  <div key={s.season} className="rounded-xl bg-gray-50 px-3 py-3">
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm font-semibold text-gray-800">{s.season}</p>
-                      <WinRateBadge rate={s.winRate} />
-                    </div>
-                    <div className="mt-1 flex gap-3 text-xs text-gray-400">
-                      <span>대회 {s.count}회</span>
-                      <span>{s.wins + s.losses}경기</span>
-                      <span>{s.wins}승 {s.losses}패</span>
-                    </div>
-                    {/* progress bar */}
-                    {(s.wins + s.losses) > 0 && (
-                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-gray-200">
-                        <div
-                          className="h-full rounded-full bg-violet-500"
-                          style={{ width: `${s.winRate ?? 0}%` }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+        {tab === '시즌분석' && <SeasonAnalysis entries={seasonStats} />}
 
         {/* ══════════════════════════════════════════ 파트너분석 */}
         {tab === '파트너분석' && (
@@ -317,64 +290,7 @@ export default function StatsClient({
         )}
 
         {/* ══════════════════════════════════════════ 상대분석 */}
-        {tab === '상대분석' && (
-          <>
-            {opponentStats.length === 0 ? (
-              <div className="rounded-2xl bg-white p-4 shadow-sm">
-                <p className="py-6 text-center text-sm text-gray-400">상대 정보가 없어요</p>
-              </div>
-            ) : (
-              <>
-                {/* 최다 대결 TOP 5 */}
-                <div className="rounded-2xl bg-white p-4 shadow-sm">
-                  <div className="mb-3 flex items-center gap-2">
-                    <span>🎯</span>
-                    <p className="font-semibold text-gray-800">최다 대결 상대 TOP 5</p>
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    {opponentStats.slice(0, 5).map((o, i) => (
-                      <div key={o.name} className="flex items-center justify-between rounded-xl bg-gray-50 px-3 py-2.5">
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 text-xs font-bold text-gray-400">{i + 1}위</span>
-                          <p className="text-sm font-semibold text-gray-800">{o.name}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-xs font-bold text-violet-600">{o.total}경기</p>
-                          <p className="text-xs text-gray-400">{o.wins}승 {o.losses}패 · {o.winRate}%</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 천적 TOP 5 */}
-                <div className="rounded-2xl bg-white p-4 shadow-sm">
-                  <div className="mb-3 flex items-center gap-2">
-                    <span>😈</span>
-                    <p className="font-semibold text-gray-800">나의 천적 TOP 5</p>
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    {nemesis.slice(0, 5).map((o, i) => (
-                      <div
-                        key={o.name}
-                        className="flex items-center justify-between rounded-xl border border-red-100 bg-red-50 px-3 py-2.5"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 text-xs font-bold text-gray-400">{i + 1}위</span>
-                          <div>
-                            <p className="text-sm font-semibold text-gray-800">{o.name}</p>
-                            <p className="text-xs text-gray-400">{o.wins}승 {o.losses}패 ({o.total}경기)</p>
-                          </div>
-                        </div>
-                        <span className="text-sm font-bold text-red-500">{o.winRate}%</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </>
-            )}
-          </>
-        )}
+        {tab === '상대분석' && <OpponentAnalysis data={opponentStats} />}
       </div>
     </main>
   )

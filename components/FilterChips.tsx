@@ -8,7 +8,7 @@ interface Props {
   year: string
   event: string
   scope: string
-  award: boolean
+  award?: boolean
 }
 
 function tab(active: boolean) {
@@ -20,6 +20,8 @@ function tab(active: boolean) {
 export default function FilterChips({ years, year, event, scope, award }: Props) {
   const router = useRouter()
 
+  const analysis = award === undefined
+  const path = analysis ? '/stats' : '/'
   const isTotal = !year && !event && !scope && !award
 
   function change(key: string, value: string) {
@@ -30,7 +32,7 @@ export default function FilterChips({ years, year, event, scope, award }: Props)
     if (award) params.set('award', '1')
     if (value) params.set(key, value)
     else params.delete(key)
-    router.push(params.size ? '/?' + params : '/', { scroll: false })
+    router.push(params.size ? path + '?' + params : path, { scroll: false })
   }
 
   const dropdowns = [
@@ -41,9 +43,10 @@ export default function FilterChips({ years, year, event, scope, award }: Props)
 
   return (
     <div className="bg-white px-4 pt-3">
-      <div role="group" aria-label="대회 이력 필터" className="grid grid-cols-5 gap-1 rounded-xl bg-gray-100 p-1">
+      <div role="group" aria-label={analysis ? '분석 필터' : '대회 이력 필터'}
+        className={`grid gap-1 rounded-xl bg-gray-100 p-1 ${analysis ? 'grid-cols-4' : 'grid-cols-5'}`}>
         <button type="button" aria-pressed={isTotal}
-          className={tab(isTotal)} onClick={() => router.push('/', { scroll: false })}>
+          className={tab(isTotal)} onClick={() => router.push(path, { scroll: false })}>
           Total
         </button>
         {dropdowns.map(({ key, label, value, options }) => (
@@ -59,10 +62,10 @@ export default function FilterChips({ years, year, event, scope, award }: Props)
             </select>
           </label>
         ))}
-        <button type="button" className={tab(award)} aria-pressed={award}
+        {!analysis && <button type="button" className={tab(award)} aria-pressed={award}
           onClick={() => change('award', award ? '' : '1')}>
           수상
-        </button>
+        </button>}
       </div>
     </div>
   )

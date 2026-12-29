@@ -12,23 +12,28 @@ export const scopeOptions = ['전국', '지역', '미지정']
 
 const awards = new Set(['1위', '2위', '3위', '우승', '준우승', '공동3위'])
 
-export function history(items: Tournament[], params: HistoryParams) {
+export function selectTournaments(items: Tournament[], params: HistoryParams) {
   const years = [...new Set(items.map(t => t.date.slice(0, 4)))].sort().reverse()
   const year = params.year && years.includes(params.year) ? params.year : ''
   const event = params.event && ['혼복', '여복', '남복'].includes(params.event) ? params.event : ''
   const scope = params.scope && scopeOptions.includes(params.scope) ? params.scope : ''
-  const award = params.award === '1' || params.event === 'award'
   const selected = items.filter(t =>
     (!year || t.date.startsWith(year)) &&
     (!event || t.event === event) &&
     (!scope || (t.scope ?? '미지정') === scope)
   )
-  const stats = computeStats(selected.map(t => t.placement))
   const scopeLabel = scope === '미지정' ? '구분 미지정' : scope && scope + '대회'
-  const label = [year && year + '년', event, scopeLabel].filter(Boolean).join(' · ')
-  const title = (label || '전체') + ' 수상 실적'
+  const label = [year && year + '년', event, scopeLabel].filter(Boolean).join(' · ') || '전체'
+  return { selected, label, filters: { years, year, event, scope } }
+}
+
+export function history(items: Tournament[], params: HistoryParams) {
+  const { selected, label, filters } = selectTournaments(items, params)
+  const award = params.award === '1' || params.event === 'award'
+  const stats = computeStats(selected.map(t => t.placement))
+  const title = label + ' 수상 실적'
 
   // 수상 필터는 목록만 좁히고 출전 수는 유지한다.
   const visible = award ? selected.filter(t => awards.has(t.placement)) : selected
-  return { visible, stats, title, filters: { years, year, event, scope, award } }
+  return { visible, stats, title, filters: { ...filters, award } }
 }
