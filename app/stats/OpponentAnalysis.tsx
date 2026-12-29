@@ -23,6 +23,9 @@ function Records({ rows, ranked = false }: { rows: Opponent[]; ranked?: boolean 
             <RecordLink prefetch={false} href={'/' + g.tournamentId} key={g.id}
               className="block break-words border-t border-line p-3 text-xs text-secondary hover:bg-accent-panel">
               <p>{g.date} · {g.tournament}</p>
+              {o.team ? (
+                g.players.length > 0 && <p className="mt-1">{g.players.join(' · ')}</p>
+              ) : g.teamName && <p className="mt-1">{g.teamName}</p>}
               <p className="mt-1">{g.round} · <b className={g.result === 'win' ? 'text-accent-strong' : 'text-error'}>
                 {g.result === 'win' ? '승' : '패'}
               </b> {g.scores.map(s => s.us + '–' + s.them).join(' / ')}</p>
@@ -51,7 +54,7 @@ export default function OpponentAnalysis({ data }: { data: Opponent[] }) {
         <input type="search" aria-label="상대 검색" placeholder="상대 이름 또는 팀명 검색"
           value={query} onChange={e => setQuery(e.target.value)}
           className="w-full rounded-xl border border-line px-3 py-2 focus:outline-violet-500" />
-        <p className="mt-2 text-xs text-muted">선수 이름이 없는 경기는 팀명으로 집계해요. 상대를 누르면 경기별 전적이 보여요.</p>
+        <p className="mt-2 text-xs text-muted">이름으로 검색하면 개인 전적을, 팀명으로 검색하면 팀 전적을 볼 수 있어요.</p>
         {term && <>
           <p role="status" className="mt-3 text-sm font-semibold">검색 결과 {results.length}건</p>
           <Records rows={results} />
