@@ -10,6 +10,7 @@ export function restoreBackup(raw: string) {
     if (typeof entry.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(entry.id) || ids.has(entry.id)
       || ![entry.name, entry.date, entry.event, entry.category, entry.placement].every(v => typeof v === 'string')
       || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date)
+      || (entry.non_promotion !== undefined && typeof entry.non_promotion !== 'boolean')
       || (entry.team_name != null && typeof entry.team_name !== 'string')
       || ![entry.venue, entry.partner].every(v => v === null || typeof v === 'string')
       || ![null, '전국', '지역'].includes(entry.scope)
