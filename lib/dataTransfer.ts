@@ -30,6 +30,7 @@ export const backup = z.array(z.object({
   placement: required,
   scope: z.enum(['전국', '지역']).nullable(),
   partner: z.string().nullable(),
+  non_promotion: z.boolean().default(false),
   team_name: z.string().trim().nullish().transform(value => value || null),
   venue: z.string().nullable(),
   matches: z.array(game),

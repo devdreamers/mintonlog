@@ -71,3 +71,9 @@ it('대회별 팀 이름을 보존하고 이전 백업과 공백은 미입력으
   const { records } = rpc.mock.calls[0][1]
   expect(records).toMatchObject([{ team_name: '봄클럽' }, { team_name: null }, { team_name: null }])
 })
+
+it('미승급 값은 보존하고 이전 백업은 체크 해제로 가져온다', async () => {
+  expect((await send([row, { ...row, non_promotion: true }])).status).toBe(204)
+  expect(rpc.mock.calls[0][1].records).toMatchObject([{ non_promotion: false }, { non_promotion: true }])
+  expect((await send([{ ...row, non_promotion: 'false' }])).status).toBe(400)
+})
