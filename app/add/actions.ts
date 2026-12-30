@@ -28,6 +28,7 @@ export async function saveTournament(formData: FormData) {
   const placement = formData.get('placement') as string
   const venue = (formData.get('venue') as string) || null
   const partner = (formData.get('partner') as string) || null
+  const non_promotion = formData.has('non_promotion')
   const team_name = String(formData.get('team_name') ?? '').trim() || null
   const matchesJson = (formData.get('matches_json') as string) || '[]'
   let parsedMatches: ParsedMatch[] = []
@@ -70,7 +71,7 @@ export async function saveTournament(formData: FormData) {
 
   const { data: tournament, error } = await supabase
     .from('tournaments')
-    .insert({ ...(scope ? { scope } : {}), name, date, event, category, placement, venue, partner, team_name, screenshot_url, user_id: user.id })
+    .insert({ ...(scope ? { scope } : {}), name, date, event, category, placement, venue, partner, team_name, non_promotion, screenshot_url, user_id: user.id })
     .select()
     .single()
 

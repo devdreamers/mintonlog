@@ -44,7 +44,7 @@ export default async function SharedPage({
       ? table.select('id, name, date, event, scope, category, placement, venue, partner')
       : view?.tab === '경기분석'
         ? table.select('id, name, date, event, scope, category, placement, venue')
-        : table.select('id, name, date, event, scope, category, placement')
+        : table.select('id, name, date, event, scope, category, placement, non_promotion')
     const { data, error } = await query
       .eq('user_id', settings.user_id)
       .order('date', { ascending: view?.tab === '경기분석' })

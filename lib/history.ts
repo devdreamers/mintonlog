@@ -37,7 +37,7 @@ export const scopeOptions = ['전국', '지역', '미지정']
 
 const awards = new Set(['1위', '2위', '3위', '우승', '준우승', '공동3위'])
 
-export type HistoryItem = Pick<Tournament, 'id' | 'name' | 'date' | 'event' | 'scope' | 'placement' | 'category'> & {
+export type HistoryItem = Pick<Tournament, 'id' | 'name' | 'date' | 'event' | 'scope' | 'placement' | 'category' | 'non_promotion'> & {
   venue?: Tournament['venue']
 }
 

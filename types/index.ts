@@ -12,6 +12,7 @@ export interface Tournament {
   placement: string     // '1위', '8강' 등
   venue: string | null
   partner: string | null
+  non_promotion?: boolean
   team_name?: string | null
   screenshot_url: string
 }
@@ -46,6 +47,7 @@ export interface ParsedMatch {
 }
 
 export interface ParseResult {
+  non_promotion?: boolean
   team_name?: string | null
   scope?: TournamentScope | null
   name: string | null

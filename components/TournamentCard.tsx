@@ -1,5 +1,6 @@
 // components/TournamentCard.tsx
 import RecordLink from '@/components/RecordLink'
+import { NonPromotionBadge } from './NonPromotion'
 import MedalBadge from './MedalBadge'
 import type { HistoryItem } from '@/lib/history'
 
@@ -34,7 +35,10 @@ export default function TournamentCard({ tournament, readOnly }: Props) {
           )}
           <p className="truncate font-semibold text-heading">{tournament.name}</p>
         </div>
-        <p className="truncate text-xs text-muted">{meta}</p>
+        <div className="flex items-center gap-1.5">
+          {tournament.non_promotion && <NonPromotionBadge />}
+          <p className="truncate text-xs text-muted">{meta}</p>
+        </div>
       </div>
       <span className={`shrink-0 text-sm ${placementColor(tournament.placement)}`}>
         {tournament.placement}
@@ -43,7 +47,7 @@ export default function TournamentCard({ tournament, readOnly }: Props) {
   )
   if (readOnly) return card
   return (
-    <RecordLink prefetch={false} href={`/${tournament.id}`} aria-label={[tournament.scope, tournament.name].filter(Boolean).join(' ')}>
+    <RecordLink prefetch={false} href={`/${tournament.id}`} aria-label={[tournament.scope, tournament.name, tournament.non_promotion && '미승급'].filter(Boolean).join(' ')}>
       {card}
     </RecordLink>
   )

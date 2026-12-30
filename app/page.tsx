@@ -7,7 +7,7 @@ import FAB from '@/components/FAB'
 export default async function HomePage() {
   const supabase = await createClient()
   const items = await allRows<HistoryItem>((from, to) => supabase.from('tournaments')
-    .select('id,name,date,event,scope,category,placement,venue')
+    .select('id,name,date,event,scope,category,placement,venue,non_promotion')
     .order('date', { ascending: false }).order('id').range(from, to))
 
   return (

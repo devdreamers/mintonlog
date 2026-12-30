@@ -1,6 +1,7 @@
 // components/ParseConfirmForm.tsx
 'use client'
 
+import { NonPromotionField } from './NonPromotion'
 import ScopeField from './ScopeField'
 import type { ParseResult, ParsedMatch } from '@/types'
 import type { ReactNode } from 'react'
@@ -109,6 +110,7 @@ export default function ParseConfirmForm({
       </div>
 
       <ScopeField initial={parsed.scope} />
+      <NonPromotionField initial={parsed.non_promotion} />
 
       {/* 날짜 */}
       <div>
