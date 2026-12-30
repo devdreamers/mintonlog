@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { NonPromotionField } from './NonPromotion'
 import type { ImportPayload } from '@/lib/import'
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
 export default function ImportForm({ payload }: Props) {
   const router = useRouter()
   const [partner, setPartner] = useState('')
+  const [nonPromotion, setNonPromotion] = useState(payload.non_promotion ?? false)
   const [teamName, setTeamName] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -41,6 +43,7 @@ export default function ImportForm({ payload }: Props) {
         placement: payload.p,
         venue: payload.v || null,
         partner: partner.trim() || null,
+        non_promotion: nonPromotion,
         team_name: teamName.trim() || null,
         screenshot_url: '',
       })
@@ -109,6 +112,8 @@ export default function ImportForm({ payload }: Props) {
           </div>
         )}
       </div>
+
+      <NonPromotionField initial={nonPromotion} onChange={setNonPromotion} />
 
       {/* 파트너 이름 입력 */}
       <div>

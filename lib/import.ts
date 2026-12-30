@@ -1,6 +1,7 @@
 import type { Match, TournamentScope } from '@/types'
 
 export interface ImportPayload {
+  non_promotion?: boolean
   scope?: TournamentScope | null
   n: string   // name
   d: string   // date
@@ -33,6 +34,7 @@ export function decodeImportPayload(encoded: string): ImportPayload | null {
     const json = Buffer.from(padded, 'base64').toString('utf-8')
     const payload = JSON.parse(json) as ImportPayload
     if (payload.scope != null && payload.scope !== '전국' && payload.scope !== '지역') return null
+    if (payload.non_promotion !== undefined && typeof payload.non_promotion !== 'boolean') return null
     return payload
   } catch {
     return null

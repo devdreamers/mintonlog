@@ -12,6 +12,7 @@ interface Props {
 export default function PartnerShareButton({ tournament, matches }: Props) {
   const payload = {
     scope: tournament.scope,
+    ...(tournament.non_promotion ? { non_promotion: true } : {}),
     n: tournament.name,
     d: tournament.date,
     e: tournament.event,

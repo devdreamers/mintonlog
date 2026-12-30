@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { NonPromotionBadge, NonPromotionField } from '@/components/NonPromotion'
 import ScopeField from '@/components/ScopeField'
 import MedalBadge from '@/components/MedalBadge'
 import type { Tournament } from '@/types'
@@ -16,6 +17,7 @@ interface EditState {
   placement: string
   venue: string
   partner: string
+  non_promotion: boolean
   team_name: string
 }
 
@@ -28,6 +30,7 @@ interface Props {
 
 function toEditState(t: Tournament): EditState {
   return {
+    non_promotion: t.non_promotion ?? false,
     scope: t.scope ?? null,
     name: t.name,
     date: t.date,
@@ -88,6 +91,7 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
         placement: edit.placement.trim(),
         venue: edit.venue.trim() || null,
         partner: edit.partner.trim() || null,
+        non_promotion: edit.non_promotion,
         team_name: edit.team_name.trim() || null,
       })
       .eq('id', tournament.id)
@@ -128,6 +132,8 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
           />
 
           <ScopeField initial={edit.scope} onChange={scope => setEdit({ ...edit, scope })} />
+
+          <NonPromotionField initial={edit.non_promotion} onChange={non_promotion => setEdit({ ...edit, non_promotion })} />
 
           {/* 날짜 + 종목 */}
           <div className="grid grid-cols-2 gap-2">
@@ -222,6 +228,7 @@ export default function TournamentSection({ tournament, isLoggedIn }: Props) {
                 )}
               </time>
               {meta && <p className="mt-0.5 text-xs text-caption">{meta}</p>}
+              {tournament.non_promotion && <NonPromotionBadge />}
               {teamAndPartner && (
                 <p className="mt-0.5 break-words text-xs text-accent-soft">{teamAndPartner}</p>
               )}
